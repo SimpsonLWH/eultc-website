@@ -13,7 +13,7 @@ npm run dev
 - `MONGODB_URI` is read from `.env.local`, which is never committed.
 - Local sign-up uses a shared invite plus the temporary paid-email list. Seeded quick-login accounts use `AUTH_DEV_PASSWORD` (default: `eultc-dev-password`).
 - For a new production admin, provision the email and print the current invite with `npm run auth:bootstrap -- --email captain@example.com --name "Club Captain"`, then self-register through that link.
-- JSON API: `/api/health`, `/api/fixtures?scope=upcoming|past|all`, `/api/fixtures/[fixtureId]`, `/api/rankings?squad=male|female` (defaults to `male`).
+- JSON API: `/api/health`, `/api/fixtures?scope=upcoming|past|all`, `/api/fixtures/[fixtureId]`, `/api/rankings?squad=male|female` (sign-in required; defaults to `male`; members can only read their own squad).
 
 ### Upgrade an existing roster
 
