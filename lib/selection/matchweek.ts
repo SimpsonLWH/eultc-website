@@ -66,6 +66,10 @@ export function matchweekKey(date: Date, gender: TeamGender): string {
   return `${formatLondonDateInput(date)}|${gender}`;
 }
 
+export function isMatchweekFixture({ status }: Pick<MatchweekFixture, "status">): boolean {
+  return status !== "draft" && status !== "cancelled";
+}
+
 /**
  * Group fixtures into matchweeks, excluding drafts and cancelled fixtures.
  * Teams within a group are ordered by teamNumber; groups by kick-off date.
@@ -75,7 +79,7 @@ export function groupFixturesIntoMatchweeks<T extends MatchweekFixture>(
 ): Matchweek<T>[] {
   const groups = new Map<string, Matchweek<T>>();
   for (const fixture of fixtures) {
-    if (fixture.status === "draft" || fixture.status === "cancelled") {
+    if (!isMatchweekFixture(fixture)) {
       continue;
     }
     const key = matchweekKey(fixture.date, fixture.gender);
