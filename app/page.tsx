@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import ClubLanding from "@/components/club-landing";
 import Dashboard from "@/components/dashboard/dashboard";
 import { getCurrentUser } from "@/lib/auth";
+import { loadPublicNextMatchweek } from "@/lib/matchweeks/load";
 
 // Session-gated route: opt out of instant-navigation validation (Next 16,
 // Cache Components). The skeleton still streams, but the branch on the
@@ -30,5 +31,10 @@ async function HomeContent() {
   await connection();
   const user = await getCurrentUser();
 
-  return user ? <Dashboard user={user} /> : <ClubLanding />;
+  if (user) {
+    return <Dashboard user={user} />;
+  }
+
+  const matchweek = await loadPublicNextMatchweek().catch(() => undefined);
+  return <ClubLanding matchweek={matchweek} />;
 }

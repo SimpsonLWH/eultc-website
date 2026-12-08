@@ -6,6 +6,18 @@ export function formatTeamLabel(gender: TeamGender, teamNumber: number): string 
   return `${genderLabel} ${teamNumber}${ordinalSuffix(teamNumber)} team`;
 }
 
+export function formatTeamCode(gender: TeamGender, teamNumber: number): string {
+  return `${gender === "male" ? "M" : "W"}${teamNumber}`;
+}
+
+export function formatFixtureTitle(fixture: {
+  gender: TeamGender;
+  teamNumber: number;
+  opponent: string;
+}): string {
+  return `${formatTeamCode(fixture.gender, fixture.teamNumber)} vs ${fixture.opponent}`;
+}
+
 // Handle 11th-13th before applying the ordinary last-digit ordinal suffix.
 function ordinalSuffix(value: number): string {
   const lastTwoDigits = value % 100;

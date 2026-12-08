@@ -4,6 +4,12 @@ import Link from "next/link";
 
 import ClubLandingMotion from "@/components/club-landing-motion";
 import {
+  PublicFixtureSchedule,
+  PublicFixturePreview,
+  PUBLIC_FIXTURE_PREVIEW_SIZE,
+  type PublicMatchweek,
+} from "@/components/public-fixture-preview";
+import {
   CalendarCheckIcon,
   ExternalLinkIcon,
   FacebookIcon,
@@ -157,7 +163,8 @@ const appSteps = [
 ] as const;
 
 // The public face of the club: programme and community first, member app second.
-export default function ClubLanding() {
+export default function ClubLanding({ matchweek }: { matchweek: PublicMatchweek | undefined }) {
+  const showFullSchedule = (matchweek?.fixtures.length ?? 0) > PUBLIC_FIXTURE_PREVIEW_SIZE;
   return (
     <div id="club-landing" className={`club-landing ${styles.landing}`}>
       <ClubLandingMotion scopeId="club-landing" />
@@ -223,27 +230,12 @@ export default function ClubLanding() {
               />
             </figure>
 
-            <div className={styles.heroWeek}>
-              <p className={styles.heroWeekTitle}>This week</p>
-              <ul>
-                <li>
-                  <span>Monday</span>
-                  <span>Social tennis · 17:30</span>
-                </li>
-                <li>
-                  <span>Wednesday</span>
-                  <span>Coaching · 13:00</span>
-                </li>
-                <li>
-                  <span>Saturday</span>
-                  <span>Social tennis · 16:00</span>
-                </li>
-              </ul>
-              <a href="#weekly-tennis">See the full week</a>
-            </div>
+            <PublicFixturePreview matchweek={matchweek} showFullSchedule={showFullSchedule} />
           </div>
         </div>
       </section>
+
+      {matchweek && showFullSchedule ? <PublicFixtureSchedule matchweek={matchweek} /> : null}
 
       <section
         id="club"
