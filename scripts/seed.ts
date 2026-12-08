@@ -276,8 +276,9 @@ async function main() {
       })),
     ]);
 
-    const seededSquad = partitionRankingAccounts(await listRankingAccounts("male"));
-    await saveRankingPositions(["male"], buildPositionUpdates(seededSquad));
+    const seededPlayers = await listRankingAccounts("male");
+    const seededSquad = partitionRankingAccounts(seededPlayers);
+    await saveRankingPositions(["male"], buildPositionUpdates(seededSquad), seededPlayers);
 
     await addPaidMembers(
       players.map((player) => player.email),

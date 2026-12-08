@@ -32,6 +32,12 @@ export default function FixtureCard({
   fixture,
   showEditLink = false,
 }: FixtureCardProps) {
+  const deadlineLabel = {
+    open: "Signup closes",
+    closed: "Signup closed",
+    draft: "Draft · closes",
+    cancelled: null,
+  }[fixture.status];
   return (
     <article className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3.5 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 sm:px-5">
       <p className="pt-px text-sm font-semibold text-club-950 tabular-nums sm:pt-0">
@@ -44,12 +50,19 @@ export default function FixtureCard({
         </p>
         <p className="mt-0.5 text-sm text-muted lg:flex lg:gap-1">
           <span className="block truncate">{fixture.venue}</span>
-          <span aria-hidden="true" className="hidden lg:inline">
-            ·
-          </span>
-          <span className="block lg:shrink-0">
-            Signup closes {formatLondonDateTime(fixture.availabilityDeadline)}
-          </span>
+          {deadlineLabel ? (
+            <>
+              <span aria-hidden="true" className="hidden lg:inline">
+                ·
+              </span>
+              <span className="block lg:shrink-0">
+                {deadlineLabel}{" "}
+                <time dateTime={fixture.availabilityDeadline.toISOString()}>
+                  {formatLondonDateTime(fixture.availabilityDeadline)}
+                </time>
+              </span>
+            </>
+          ) : null}
         </p>
       </div>
 

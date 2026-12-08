@@ -40,7 +40,8 @@ export async function addRankedPlayer(
   { name, email, squad, position }: AddPlayerInput,
   partition: RankingPartition
 ): Promise<void> {
-  const rankingPosition = [...partition.active, ...partition.inactive, ...partition.admins]
+  const expectedRoster = [...partition.active, ...partition.inactive, ...partition.admins];
+  const rankingPosition = expectedRoster
     .reduce((highest, account) => Math.max(highest, account.rankingPosition), 0) + 1;
 
   await withRankingTransaction(async (session) => {
@@ -54,10 +55,11 @@ export async function addRankedPlayer(
       { upsert: true, session }
     ).lean();
 
-    const active = insertActivePlayer(partition.active, {
+    const added = {
       id: String(player._id), name, email, squad, rankingPosition, isActive: true, isAdmin: false,
-    }, position);
-    await rewriteRankingPositions(session, [squad], buildPositionUpdates({ ...partition, active }));
+    };
+    const active = insertActivePlayer(partition.active, added, position);
+    await rewriteRankingPositions(session, [squad], buildPositionUpdates({ ...partition, active }), [...expectedRoster, added]);
   });
 }
 
@@ -73,9 +75,10 @@ export class RankingRosterChangedError extends Error {
 export async function saveRankingPositions(
   squads: Squad[],
   updates: RankingPositionUpdate[],
+  expectedRoster: RankingPositionUpdate[],
   transfer?: { playerId: string; from: Squad }
 ): Promise<void> {
-  await withRankingTransaction((session) => rewriteRankingPositions(session, squads, updates, transfer));
+  await withRankingTransaction((session) => rewriteRankingPositions(session, squads, updates, expectedRoster, transfer));
 }
 
 async function withRankingTransaction(run: (session: ClientSession) => Promise<void>): Promise<void> {
@@ -92,15 +95,24 @@ async function rewriteRankingPositions(
   session: ClientSession,
   squads: Squad[],
   updates: RankingPositionUpdate[],
+  expectedRoster: RankingPositionUpdate[],
   transfer?: { playerId: string; from: Squad }
 ): Promise<void> {
   const existingPlayers = await PlayerModel.find(
     { squad: { $in: squads } },
-    { _id: 1, squad: 1, rankingPosition: 1 },
+    { _id: 1, squad: 1, rankingPosition: 1, isActive: 1 },
     { session }
   ).lean();
 
-  if (existingPlayers.length !== updates.length) {
+  const expectedById = new Map(expectedRoster
+    .filter(({ squad }) => squads.includes(squad))
+    .map((player) => [player.id, player]));
+  if (existingPlayers.length !== updates.length || existingPlayers.length !== expectedById.size ||
+    existingPlayers.some(({ _id, squad, rankingPosition, isActive }) => {
+      const expected = expectedById.get(String(_id));
+      return !expected || expected.squad !== squad ||
+        expected.rankingPosition !== rankingPosition || expected.isActive !== isActive;
+    })) {
     throw new RankingRosterChangedError();
   }
 

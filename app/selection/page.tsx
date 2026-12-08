@@ -4,9 +4,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import SelectionFixtureCard from "@/components/selection/selection-fixture-card";
+import SelectionFixtureRow, { type SelectionFixtureSummary } from "@/components/selection/selection-fixture-row";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
 import { playersEligibleForTeam } from "@/lib/availability/eligibility";
+import { isSignupOpen } from "@/lib/dashboard/next-fixture";
 import type { CurrentUser } from "@/lib/auth";
 import { loadFixtureSelectionData, loadMemberFixtures } from "@/lib/matchweeks/load";
 
@@ -43,7 +44,7 @@ async function SelectionContent({ admin }: { admin: CurrentUser }) {
     return fixture.status === "closed" && fixture.updatedAt.getTime() >= recentCutoff;
   });
   const selectionData = await loadFixtureSelectionData(fixtures);
-  const summaries = fixtures.map((fixture) => {
+  const summaries = fixtures.map<SelectionFixtureSummary>((fixture) => {
     const eligiblePlayers = playersEligibleForTeam(selectionData.rankingsFor(fixture.gender), fixture.teamNumber);
     const eligiblePlayerIds = new Set(
       eligiblePlayers.map((player) => player.id)
@@ -56,6 +57,7 @@ async function SelectionContent({ admin }: { admin: CurrentUser }) {
     const unavailable = fixtureResponses.filter(
       (response) => response.status === "unavailable"
     ).length;
+    const status = isSignupOpen(fixture, now) ? "open" : "closed";
 
     return {
       fixture: {
@@ -66,6 +68,7 @@ async function SelectionContent({ admin }: { admin: CurrentUser }) {
         homeOrAway: fixture.homeOrAway,
         gender: fixture.gender,
         teamNumber: fixture.teamNumber,
+        status,
       },
       available,
       unavailable,
@@ -94,11 +97,11 @@ async function SelectionContent({ admin }: { admin: CurrentUser }) {
           days.
         </p>
       ) : (
-        <section aria-label="Fixtures" className="grid gap-4 sm:grid-cols-2">
+        <ul aria-label="Fixtures" className="divide-y divide-line rounded-surface border border-line bg-surface">
           {summaries.map((summary) => (
-            <SelectionFixtureCard key={summary.fixture.id} summary={summary} />
+            <SelectionFixtureRow key={summary.fixture.id} summary={summary} />
           ))}
-        </section>
+        </ul>
       )}
 
       <Link
@@ -116,9 +119,9 @@ function SelectionSkeleton() {
   return (
     <div aria-busy="true" className="space-y-6">
       <div className="h-24 max-w-2xl rounded-md bg-white" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="h-44 rounded-md bg-white" />
-        <div className="h-44 rounded-md bg-white" />
+      <div className="space-y-2">
+        <div className="h-24 rounded-surface bg-surface lg:h-16" />
+        <div className="h-24 rounded-surface bg-surface lg:h-16" />
       </div>
     </div>
   );

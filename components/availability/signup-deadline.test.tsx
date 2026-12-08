@@ -56,10 +56,20 @@ describe("signup deadline", () => {
   it("keeps a fixture in the captain’s tracker after the deadline", async () => {
     const { getCurrentUser } = await import("@/lib/auth");
     vi.mocked(getCurrentUser).mockResolvedValueOnce({ id: "captain", role: "admin", playerId: null, squad: null, name: "Captain", email: "captain@example.test" });
+    const [fixture] = await listFixtures();
+    vi.mocked(listFixtures).mockResolvedValue([
+      fixture,
+      { ...fixture, _id: new Types.ObjectId(), teamNumber: 2, availabilityDeadline: new Date(Date.now() + 30 * 60 * 1000) },
+      { ...fixture, _id: new Types.ObjectId(), teamNumber: 3, status: "draft" },
+      { ...fixture, _id: new Types.ObjectId(), teamNumber: 4, status: "cancelled" },
+    ]);
     const stream = await renderToReadableStream(<SelectionPage />);
     await stream.allReady;
     const html = await new Response(stream).text();
     expect(html).toContain(`href="/selection/${fixtureId}"`);
+    expect(html).toMatch(/M1 vs Preview Opponent<[^]*?>Closed<\/span>/);
+    expect(html).toMatch(/M2 vs Preview Opponent<[^]*?>Open<\/span>/);
+    expect(html).not.toMatch(/M[34] vs Preview Opponent/);
   });
 
   it("tells the player that an expired signup is closed", async () => {

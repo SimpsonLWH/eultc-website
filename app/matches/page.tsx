@@ -112,10 +112,10 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
         </section>
       ) : null}
 
-      {sheets.map(({ matchweek, selection, playersById, lastPlayed }, index) => (
+      {sheets.map(({ matchweek, selection, playersById, isPast }, index) => (
         <MatchweekSheet key={matchweek.key} matchweek={matchweek} selection={selection}
           playersById={playersById} currentPlayerId={user.playerId} isAdmin={isAdmin}
-          lastPlayed={lastPlayed} showSelectionAction={index === 0} />
+          isPast={isPast} showSelectionAction={index === 0} />
       ))}
 
       {availability?.state === "complete" ? (
