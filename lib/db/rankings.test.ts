@@ -2,7 +2,7 @@ import type mongoose from "mongoose";
 import { Types } from "mongoose";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { addPlayerAction } from "@/app/rankings/actions";
+import { addPlayerAction, movePlayerAction } from "@/app/rankings/actions";
 import { connectToDatabase } from "./connection";
 import { PlayerModel } from "./models/player";
 import { saveRankingPositions } from "./rankings";
@@ -32,6 +32,10 @@ const session = {
   withTransaction: vi.fn((fn: () => Promise<void>) => fn()),
   endSession: vi.fn(),
 };
+
+function rosterSnapshot(players: { _id: Types.ObjectId; squad: "male" | "female"; rankingPosition: number }[]) {
+  return players.map(({ _id, ...player }) => ({ ...player, id: String(_id), isActive: true }));
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -101,9 +105,9 @@ it("rolls back a failed player add and allows the same email to be retried", asy
 });
 
 it("keeps the old squad at ranks 1 and 2 when a stale save is rejected after writes start", async () => {
-  const first = { _id: new Types.ObjectId(), squad: "male", rankingPosition: 1 };
-  const moved = { _id: new Types.ObjectId(), squad: "male", rankingPosition: 2 };
-  const last = { _id: new Types.ObjectId(), squad: "male", rankingPosition: 3 };
+  const first = { _id: new Types.ObjectId(), squad: "male" as const, rankingPosition: 1, isActive: true };
+  const moved = { _id: new Types.ObjectId(), squad: "male" as const, rankingPosition: 2, isActive: true };
+  const last = { _id: new Types.ObjectId(), squad: "male" as const, rankingPosition: 3, isActive: true };
   const stored = [{ ...first }, { ...moved, squad: "female", rankingPosition: 1 }, { ...last, rankingPosition: 2 }];
   vi.mocked(PlayerModel.find).mockReturnValue({
     lean: async () => [first, moved, last],
@@ -142,7 +146,7 @@ it("keeps the old squad at ranks 1 and 2 when a stale save is rejected after wri
     squad: "male",
     rankingPosition: player.rankingPosition,
     isActive: true,
-  })))).rejects.toThrow(/roster changed/i);
+  })), rosterSnapshot([first, moved, last]))).rejects.toThrow(/roster changed/i);
   expect(stored.filter(({ squad }) => squad === "male").map(({ rankingPosition }) => rankingPosition)).toEqual([1, 2]);
   expect(stored[1]).toMatchObject({ squad: "female", rankingPosition: 1 });
   expect(PlayerModel.find).toHaveBeenCalledWith(expect.anything(), expect.anything(), { session });
@@ -152,7 +156,7 @@ it("keeps the old squad at ranks 1 and 2 when a stale save is rejected after wri
 });
 
 it("does not shift the rank of a player who transferred in after reading the roster", async () => {
-  const existing = { _id: new Types.ObjectId(), squad: "male", rankingPosition: 1 };
+  const existing = { _id: new Types.ObjectId(), squad: "male" as const, rankingPosition: 1, isActive: true };
   const incoming = { _id: new Types.ObjectId(), rankingPosition: 2 };
   vi.mocked(PlayerModel.find).mockReturnValue({
     lean: async () => [existing],
@@ -167,13 +171,13 @@ it("does not shift the rank of a player who transferred in after reading the ros
 
   await saveRankingPositions(["male"], [
     { id: String(existing._id), squad: "male", rankingPosition: 1, isActive: true },
-  ]);
+  ], rosterSnapshot([existing]));
 
   expect(incoming.rankingPosition).toBe(2);
 });
 
 it("rejects a stale ranking write without undoing a completed squad transfer", async () => {
-  const snapshot = { _id: new Types.ObjectId(), squad: "male", rankingPosition: 1 };
+  const snapshot = { _id: new Types.ObjectId(), squad: "male" as const, rankingPosition: 1, isActive: true };
   const stored = { ...snapshot, isActive: true };
   vi.mocked(PlayerModel.find).mockReturnValue({
     lean: async () => [snapshot],
@@ -196,15 +200,15 @@ it("rejects a stale ranking write without undoing a completed squad transfer", a
 
   const outcome = await saveRankingPositions(["male"], [
     { id: String(snapshot._id), squad: "male", rankingPosition: 1, isActive: true },
-  ]).catch((error: unknown) => error);
+  ], rosterSnapshot([snapshot])).catch((error: unknown) => error);
 
   expect(stored).toMatchObject({ squad: "female", rankingPosition: 2 });
   expect(outcome).toEqual(expect.objectContaining({ message: expect.stringMatching(/roster changed/i) }));
 });
 
 it("only changes the squad for the explicitly transferred player", async () => {
-  const player = { _id: new Types.ObjectId(), squad: "male", rankingPosition: 1 };
-  const teammate = { _id: new Types.ObjectId(), squad: "female", rankingPosition: 1 };
+  const player = { _id: new Types.ObjectId(), squad: "male" as const, rankingPosition: 1, isActive: true };
+  const teammate = { _id: new Types.ObjectId(), squad: "female" as const, rankingPosition: 1, isActive: true };
   vi.mocked(PlayerModel.find).mockReturnValue({
     lean: async () => [player, teammate],
   } as unknown as ReturnType<typeof PlayerModel.find>);
@@ -212,10 +216,43 @@ it("only changes the squad for the explicitly transferred player", async () => {
   await saveRankingPositions(["male", "female"], [
     { id: String(teammate._id), squad: "female", rankingPosition: 1, isActive: true },
     { id: String(player._id), squad: "female", rankingPosition: 2, isActive: true },
-  ], { playerId: String(player._id), from: "male" });
+  ], rosterSnapshot([player, teammate]), { playerId: String(player._id), from: "male" });
 
   expect(PlayerModel.bulkWrite).toHaveBeenCalledWith([
     { updateOne: { filter: { _id: String(teammate._id), squad: "female" }, update: { $set: { rankingPosition: 1, isActive: true } } } },
     { updateOne: { filter: { _id: String(player._id), squad: "male" }, update: { $set: { squad: "female", rankingPosition: 2, isActive: true } } } },
   ], { ordered: true, session });
+});
+
+it.each([
+  { rankingPosition: 1, isActive: false },
+  { rankingPosition: 3, isActive: true },
+])("rejects a move based on a stale same-squad roster (%o)", async (change) => {
+  const snapshot = [1, 2, 3].map((rankingPosition) => ({
+    id: String(new Types.ObjectId()), squad: "male", rankingPosition, isActive: true, isAdmin: false,
+  }));
+  listRankingAccounts.mockResolvedValue(snapshot);
+  const stored = snapshot.map((player, i) => ({
+    ...player,
+    ...(i === 0 ? change : {}),
+    ...(i === 2 && change.rankingPosition === 3 ? { rankingPosition: 1 } : {}),
+    _id: new Types.ObjectId(player.id),
+  }));
+  vi.mocked(PlayerModel.find).mockReturnValue({
+    lean: async () => stored,
+  } as unknown as ReturnType<typeof PlayerModel.find>);
+
+  const form = new FormData();
+  form.set("playerId", snapshot[1].id);
+  form.set("direction", "down");
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await movePlayerAction(null, form)).toEqual({
+      error: expect.stringMatching(/roster changed/i),
+    });
+    expect(PlayerModel.updateMany).not.toHaveBeenCalled();
+    expect(PlayerModel.bulkWrite).not.toHaveBeenCalled();
+  } finally {
+    logged.mockRestore();
+  }
 });
