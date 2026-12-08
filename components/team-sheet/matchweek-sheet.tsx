@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
-import { formatTeamCode, formatTeamLabel } from "@/lib/fixtures/team-label";
+import { formatTeamCode } from "@/lib/fixtures/team-label";
 import { SEEDS_PER_TEAM } from "@/lib/selection/build-selection";
 import type {
   FixtureWithId,
@@ -96,7 +96,7 @@ export default function MatchweekSheet({
         </div>
         {currentUserSlot ? (
           <Badge variant="club" className="self-start sm:self-auto">
-            You: {currentUserSlot.teamLabel}, seed {currentUserSlot.seed}
+            You: {currentUserSlot.teamCode} · Seed {currentUserSlot.seed}
           </Badge>
         ) : null}
       </header>
@@ -220,7 +220,7 @@ function findCurrentUserSlot(
   teams: MatchweekSelectionTeam[],
   fixtures: ReadonlyMap<string, FixtureWithId>,
   currentPlayerId: string | null
-): { teamLabel: string; seed: number } | null {
+): { teamCode: string; seed: number } | null {
   if (currentPlayerId === null) {
     return null;
   }
@@ -235,7 +235,7 @@ function findCurrentUserSlot(
         return null;
       }
       return {
-        teamLabel: formatTeamLabel(fixture.gender, fixture.teamNumber),
+        teamCode: formatTeamCode(fixture.gender, fixture.teamNumber),
         seed: slot.seed,
       };
     }
