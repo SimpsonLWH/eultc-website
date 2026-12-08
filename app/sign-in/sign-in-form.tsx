@@ -20,7 +20,6 @@ export default function SignInForm() {
         </label>
         <Input
           autoComplete="email"
-          autoFocus
           defaultValue={state?.email}
           id="email"
           name="email"
@@ -53,10 +52,6 @@ export default function SignInForm() {
       <Button className="w-full" disabled={pending} type="submit">
         {pending ? "Signing in…" : "Sign in"}
       </Button>
-      <p className="text-xs leading-5 text-muted">
-        Forgotten your password? Ask a captain to generate a one-time reset
-        link.
-      </p>
     </form>
   );
 }
