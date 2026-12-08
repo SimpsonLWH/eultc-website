@@ -180,6 +180,11 @@ export default function FixtureForm({
         type="number"
       />
 
+      {state?.error ? (
+        <p className="rounded-surface squircle bg-red-50 p-3 text-sm font-medium text-red-800" role="alert">
+          {state.error}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
         <Button disabled={pending} type="submit">
           {pending ? "Saving…" : submitLabel}

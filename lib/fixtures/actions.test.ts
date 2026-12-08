@@ -34,7 +34,7 @@ describe("fixture save destinations", () => {
       status,
     })) formData.set(name, value);
 
-    const saves = [createFixtureAction(null, formData), updateFixtureAction("fixture-1", null, formData)];
+    const saves = [createFixtureAction(null, formData), updateFixtureAction("fixture-1", 0, null, formData)];
     await Promise.all(saves.map((save) => expect(save).rejects.toThrow(`Redirect: ${path}`)));
   });
 });
