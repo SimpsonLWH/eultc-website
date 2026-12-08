@@ -1,29 +1,105 @@
 import { renderToReadableStream } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { Types } from "mongoose";
+import { beforeEach, expect, it, vi } from "vitest";
 
-import { listRankings } from "@/lib/db";
+import type { CurrentUser } from "@/lib/auth";
+import { listPlayerResponses, listRankings } from "@/lib/db";
+import { loadMemberFixtures } from "@/lib/matchweeks/load";
 import Dashboard from "./dashboard";
 
 vi.mock("@/lib/db", () => ({
-  listPlayerResponses: async () => [],
+  listPlayerResponses: vi.fn(),
   listRankings: vi.fn(),
 }));
 vi.mock("@/lib/matchweeks/load", () => ({
-  loadMemberFixtures: async () => [],
+  loadMemberFixtures: vi.fn(),
 }));
+
+const playerId = new Types.ObjectId();
+const user: CurrentUser = {
+  id: "user", playerId: String(playerId), name: "Morgan Ellis",
+  email: "morgan@example.test", role: "player", squad: "female",
+};
+
+async function renderDashboard(viewer = user) {
+  const stream = await renderToReadableStream(await Dashboard({ user: viewer }));
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(loadMemberFixtures).mockResolvedValue([]);
+  vi.mocked(listPlayerResponses).mockResolvedValue([]);
+});
 
 it("looks up a ranked women's player in her own squad on Home", async () => {
   vi.mocked(listRankings).mockImplementation(async (squad) => squad === "female"
-    ? [{ id: "1", name: "Morgan Ellis", squad, email: "morgan@example.test", rankingPosition: 1, isActive: true, isAdmin: false }]
+    ? [{ id: String(playerId), name: "Morgan Ellis", squad, email: "morgan@example.test", rankingPosition: 1, isActive: true, isAdmin: false }]
     : []);
 
-  const stream = await renderToReadableStream(await Dashboard({
-    user: { id: "user", playerId: "1", name: "Morgan Ellis", email: "morgan@example.test", role: "player", squad: "female" },
-  }));
-  await stream.allReady;
-  const html = await new Response(stream).text();
+  const html = await renderDashboard();
 
   expect(listRankings).toHaveBeenCalledExactlyOnceWith("female");
   expect(html).not.toContain("Not ranked");
-  expect(html).toContain("Top of the list");
+  expect(html).toContain("Women");
+  expect(html).toContain("W1");
+  expect(html).toContain("No upcoming fixtures");
+});
+
+it("shows the actionable London date, own team first, and a status per eligible fixture", async () => {
+  const now = new Date("2026-07-10T16:00:00Z");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+  try {
+    const fixture = {
+      _id: new Types.ObjectId(), __v: 0, opponent: "Glasgow W3", venue: "Meadows",
+      teamNumber: 3, gender: "female", homeOrAway: "home", status: "open",
+      date: new Date("2026-07-10T23:30:00Z"), availabilityDeadline: new Date("2026-07-10T22:00:00Z"),
+      createdAt: now, updatedAt: now,
+    } as const;
+    const answered = { ...fixture, _id: new Types.ObjectId(), teamNumber: 2, opponent: "Stirling W2", availabilityDeadline: now };
+    vi.mocked(loadMemberFixtures).mockResolvedValue([
+      { ...fixture, _id: new Types.ObjectId(), status: "draft", opponent: "Draft opponent" },
+      { ...fixture, _id: new Types.ObjectId(), status: "cancelled", opponent: "Cancelled opponent" },
+      { ...fixture, _id: new Types.ObjectId(), teamNumber: 4, opponent: "Ineligible opponent" },
+      { ...fixture, _id: new Types.ObjectId(), date: new Date("2026-07-10T23:00:00Z"), teamNumber: 1, status: "closed", opponent: "Heriot-Watt W1" },
+      { ...fixture, _id: new Types.ObjectId(), date: new Date("2026-07-11T23:30:00Z"), opponent: "Later opponent" },
+      answered,
+      fixture,
+    ]);
+    vi.mocked(listRankings).mockResolvedValue([{
+      id: String(playerId), name: user.name, email: user.email, squad: "female",
+      rankingPosition: 9, isActive: true, isAdmin: false,
+    }]);
+    vi.mocked(listPlayerResponses).mockResolvedValue([{
+      _id: new Types.ObjectId(), __v: 0, playerId, fixtureId: answered._id,
+      status: "available", note: "Private note", createdAt: now, updatedAt: now,
+    }]);
+
+    const html = await renderDashboard();
+    expect(html.match(/href="\/matches\?week=2026-07-11"/g)).toHaveLength(1);
+    expect(html.indexOf("W3 vs Glasgow W3")).toBeLessThan(html.indexOf("W1 vs Heriot-Watt W1"));
+    expect(html).toMatch(/W3 vs Glasgow W3[^]*?Not answered[^]*?W1 vs Heriot-Watt W1[^]*?Signup closed[^]*?W2 vs Stirling W2[^]*?Available/);
+    for (const text of ["Draft opponent", "Cancelled opponent", "Ineligible opponent", "Later opponent", "Private note"]) {
+      expect(html).not.toContain(text);
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("explains when the member is not ranked without showing a teammate's fixtures", async () => {
+  vi.mocked(listRankings).mockResolvedValue([]);
+  const html = await renderDashboard();
+  expect(html).toContain("Not ranked");
+  expect(html).toContain("once a captain adds you");
+  expect(html.match(/href="\/matches"/g)).toHaveLength(1);
+});
+
+it("shows squad but no team or rank for a captain without a player record", async () => {
+  const html = await renderDashboard({ ...user, role: "admin", squad: null, playerId: null });
+  expect(html).toContain("Both squads");
+  expect(html).not.toContain(">Team</dt>");
+  expect(html).not.toContain(">Rank</dt>");
 });

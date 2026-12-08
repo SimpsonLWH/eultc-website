@@ -1,83 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import {
-  CalendarCheckIcon,
-  ClipboardListIcon,
-  TrophyIcon,
-} from "@/components/ui/icons";
+import { Suspense } from "react";
+import { CalendarCheckIcon, HomeIcon, MoreIcon } from "@/components/ui/icons";
 
-// Keep destinations, icons and labels together so both layouts stay in step.
-const navigationItems = [
+const tabs = [
+  { href: "/", label: "Home", icon: HomeIcon },
   { href: "/matches", label: "Matches", icon: CalendarCheckIcon },
-  { href: "/selection", label: "Selection", icon: ClipboardListIcon, adminOnly: true },
-  { href: "/fixtures", label: "Fixtures", icon: TrophyIcon },
+];
+
+const moreLinks = [
+  { href: "/fixtures", label: "Fixtures" },
+  { href: "/rankings", label: "Rankings" },
+  { href: "/selection", label: "Selection", adminOnly: true },
+  { href: "/members", label: "Members", adminOnly: true },
+  { href: "/fixtures/new", label: "New fixture", adminOnly: true },
 ];
 
 type NavProps = { isAdmin: boolean };
-type TabLinksProps = NavProps & { activePath: string | null };
+type TabLinksProps = NavProps & { mobile?: boolean; activePath: string | null };
 
-// Desktop: inline tabs inside the floating header bar.
 export function DesktopNav({ isAdmin }: NavProps) {
   return (
-    <nav aria-label="Clubhouse" className="hidden lg:block">
-      {/* The pathname is only known at request time on dynamic routes, so the
-          hook read lives in a leaf behind Suspense and the shell keeps the links. */}
-      <Suspense fallback={<DesktopTabLinks activePath={null} isAdmin={isAdmin} />}>
-        <ActiveDesktopTabLinks isAdmin={isAdmin} />
+    <nav aria-label="Clubhouse" className="hidden md:block">
+      <Suspense fallback={<TabLinks activePath={null} isAdmin={isAdmin} />}>
+        <ActiveTabLinks isAdmin={isAdmin} />
       </Suspense>
     </nav>
   );
 }
 
-function ActiveDesktopTabLinks({ isAdmin }: NavProps) {
-  const pathname = usePathname();
-  return <DesktopTabLinks activePath={pathname} isAdmin={isAdmin} />;
-}
-
-function DesktopTabLinks({ activePath, isAdmin }: TabLinksProps) {
-  return (
-    <div className="flex items-center gap-1">
-      {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => {
-        const isActive = activePath === item.href;
-
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center rounded-control squircle px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600 ${
-              isActive
-                ? "bg-club-100 font-semibold text-club-900 ring-1 ring-club-200 ring-inset"
-                : "text-muted hover:bg-club-700/10 hover:text-club-900"
-            }`}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
-// Mobile and tablet: fixed bottom tab bar with icons and labels.
 export function MobileTabBar({ isAdmin }: NavProps) {
   return (
     <>
-      {/* Reserve the bar's height in the page flow so nothing hides behind it. */}
-      <div
-        aria-hidden="true"
-        className="h-[calc(env(safe-area-inset-bottom)_+_5.5rem)] lg:hidden"
-      />
+      <div aria-hidden="true" className="h-[calc(env(safe-area-inset-bottom)_+_5.5rem)] md:hidden" />
       <nav
         aria-label="Clubhouse"
-        className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:hidden"
       >
-        <div className={`material-nav squircle mx-auto grid w-full max-w-md gap-0.5 rounded-float p-1 ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
-          <Suspense fallback={<MobileTabLinks activePath={null} isAdmin={isAdmin} />}>
-            <ActiveMobileTabLinks isAdmin={isAdmin} />
+        <div className="material-nav squircle mx-auto w-full max-w-md rounded-float p-1">
+          <Suspense fallback={<TabLinks activePath={null} isAdmin={isAdmin} mobile />}>
+            <ActiveTabLinks isAdmin={isAdmin} mobile />
           </Suspense>
         </div>
       </nav>
@@ -85,34 +49,59 @@ export function MobileTabBar({ isAdmin }: NavProps) {
   );
 }
 
-function ActiveMobileTabLinks({ isAdmin }: NavProps) {
-  const pathname = usePathname();
-  return <MobileTabLinks activePath={pathname} isAdmin={isAdmin} />;
+function ActiveTabLinks(props: Omit<TabLinksProps, "activePath">) {
+  return <TabLinks {...props} activePath={usePathname()} />;
 }
 
-function MobileTabLinks({ activePath, isAdmin }: TabLinksProps) {
-  return (
-    <>
-      {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => {
-        const isActive = activePath === item.href;
-        const Icon = item.icon;
+function TabLinks({ activePath, isAdmin, mobile }: TabLinksProps) {
+  const links = moreLinks.filter(({ adminOnly }) => !adminOnly || isAdmin);
+  const moreActive = links.some(({ href }) =>
+    activePath === href || activePath?.startsWith(`${href}/`)
+  );
+  const tabClass = (active: boolean) =>
+    `flex items-center justify-center rounded-control squircle font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-club-600 ${mobile ? "min-h-12 flex-col gap-0.5 px-1 py-1.5 text-xs" : "min-h-10 px-3 text-sm"} ${active ? "bg-club-100 font-semibold text-club-900" : "text-muted hover:bg-club-700/10 hover:text-club-900"}`;
 
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive ? "page" : undefined}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-control squircle px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-club-600 ${
-              isActive
-                ? "bg-club-100 font-semibold text-club-800"
-                : "font-medium text-muted hover:bg-club-700/10 hover:text-club-800"
-            }`}
-          >
-            <Icon className="size-5" />
-            <span className="text-[0.75rem] leading-none">{item.label}</span>
-          </Link>
-        );
-      })}
-    </>
+  return (
+    <div className={mobile ? "grid grid-cols-3 gap-0.5" : "flex items-center gap-1"}>
+      {tabs.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href} aria-current={activePath === href ? "page" : undefined} className={tabClass(activePath === href)}>
+          {mobile ? <Icon className="size-5" /> : null}
+          {label}
+        </Link>
+      ))}
+      <details
+        className="relative"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && event.currentTarget.open) {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+            event.preventDefault();
+          }
+        }}
+      >
+        <summary className={`${tabClass(moreActive)} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+          {mobile ? <MoreIcon className="size-5" /> : null}
+          More
+        </summary>
+        <div className={`absolute right-0 z-50 grid w-44 gap-0.5 rounded-surface border border-line bg-surface p-1.5 shadow-lg ${mobile ? "bottom-full mb-2 max-h-[calc(100dvh-max(env(safe-area-inset-bottom),0.75rem)-4.25rem)] overflow-y-auto overscroll-contain" : "top-full mt-2"}`}>
+          {links.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={activePath === href ? "page" : undefined}
+              className="flex min-h-11 items-center rounded-control px-2.5 text-sm font-medium text-club-950 hover:bg-club-50 aria-[current=page]:bg-club-100 focus-visible:outline-2 focus-visible:outline-club-600"
+              onClick={(event) => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                  const details = event.currentTarget.closest("details");
+                  if (details) details.open = false;
+                }
+              }}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      </details>
+    </div>
   );
 }
