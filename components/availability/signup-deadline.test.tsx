@@ -18,6 +18,7 @@ vi.mock("@/lib/auth", () => {
   };
 });
 vi.mock("@/app/availability/actions", () => ({
+  markFixtureChangesSeen: vi.fn(),
   saveAvailabilityAnswer: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({
@@ -71,6 +72,26 @@ describe("signup deadline", () => {
     expect(html).toContain("M1 vs Preview Opponent");
     expect(html).not.toContain("opening time has not been set");
     expect(html).not.toContain('name="status"');
+  });
+
+  it("shows a changed closed fixture even when browsing a different matchweek", async () => {
+    const [fixture] = await listFixtures();
+    vi.mocked(listFixtures).mockResolvedValue([{
+      ...fixture, status: "closed",
+      originalDetails: { opponent: "Old opponent", venue: "Old venue", date: fixture.date },
+    }]);
+    vi.mocked(listPlayerResponses).mockResolvedValue([{
+      _id: new Types.ObjectId(), __v: 0, playerId: new Types.ObjectId(), fixtureId,
+      status: "available", note: null, createdAt: fixture.createdAt, updatedAt: fixture.createdAt,
+    }]);
+    const stream = await renderToReadableStream(
+      <MatchesPage params={Promise.resolve({})} searchParams={Promise.resolve({ week: "2000-01-01" })} />
+    );
+    await stream.allReady;
+    const html = (await new Response(stream).text()).replaceAll("<!-- -->", "");
+    expect(html).toContain("Changed: opponent Old opponent → Preview Opponent · venue Old venue → Preview venue");
+    expect(html).toContain("Mark seen");
+    expect(html).toContain("You said available");
   });
 
   it.each(["cancelled", "closed"] as const)("keeps a saved note visible for an excluded %s fixture", async (status) => {

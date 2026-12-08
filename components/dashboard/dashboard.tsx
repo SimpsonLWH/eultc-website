@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import FixtureChangeNotice from "@/components/availability/fixture-change-notice";
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
 import type { CurrentUser } from "@/lib/auth";
@@ -7,6 +8,7 @@ import { eligibleTeams } from "@/lib/availability/eligibility";
 import { isSignupOpen, selectNextEligibleFixture } from "@/lib/dashboard/next-fixture";
 import { listPlayerResponses, listRankings } from "@/lib/db";
 import type { AvailabilityStatus } from "@/lib/db/models/availability-response";
+import { unseenFixtureChanges } from "@/lib/fixtures/changes";
 import { formatLondonDate, formatLondonDateInput, formatLondonTime } from "@/lib/fixtures/datetime";
 import { formatFixtureTitle, formatTeamCode } from "@/lib/fixtures/team-label";
 import { loadMemberFixtures } from "@/lib/matchweeks/load";
@@ -42,7 +44,7 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
   ) : [];
   const responses = rows.length && user.playerId && rank !== undefined
     ? await listPlayerResponses(user.playerId) : [];
-  const answers = new Map(responses.map(({ fixtureId, status }) => [String(fixtureId), status]));
+  const answers = new Map(responses.map((response) => [String(response.fixtureId), response]));
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -86,7 +88,10 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
             <>
               <ul aria-label="Upcoming fixtures" className="mt-3 divide-y divide-line border-t border-line">
                 {rows.slice(0, PREVIEW_LIMIT).map((fixture) => {
-                  const status = availabilityLabel(isSignupOpen(fixture, now), answers.get(String(fixture._id)), rank !== undefined);
+                  const fixtureId = String(fixture._id);
+                  const answer = answers.get(fixtureId);
+                  const status = availabilityLabel(isSignupOpen(fixture, now), answer?.status, rank !== undefined);
+                  const changes = unseenFixtureChanges(fixture, answer);
                   return (
                     <li key={String(fixture._id)} className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2 py-2.5">
                       <div className="min-w-0 wrap-anywhere">
@@ -98,6 +103,11 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
                       <Badge className="justify-center text-center" variant={status === "Available" || status === "Signup open" ? "club" : "neutral"}>
                         {status}
                       </Badge>
+                      {changes.length > 0 ? (
+                        <div className="col-span-2">
+                          <FixtureChangeNotice fixtureId={fixtureId} fixture={fixture} changes={changes} />
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}

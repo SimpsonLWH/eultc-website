@@ -58,6 +58,7 @@ export async function updateFixtureAction(
     redirect("/fixtures");
   }
 
+  revalidatePath("/");
   revalidatePath("/fixtures");
   revalidatePath("/matches");
   redirect(fixtureSaveDestination(fixture));

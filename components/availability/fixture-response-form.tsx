@@ -11,6 +11,7 @@ import {
 
 type FixtureResponseFormProps = {
   fixtureId: string;
+  displayedDetails: string;
   savedStatus: AvailabilityStatus | null;
   savedNote: string;
 };
@@ -18,6 +19,7 @@ type FixtureResponseFormProps = {
 // Use pressed buttons for one-tap answers while keeping form status accessible by keyboard.
 export default function FixtureResponseForm({
   fixtureId,
+  displayedDetails,
   savedStatus,
   savedNote,
 }: FixtureResponseFormProps) {
@@ -30,6 +32,7 @@ export default function FixtureResponseForm({
   return (
     <form action={formAction} className="mt-5 space-y-4">
       <input type="hidden" name="fixtureId" value={fixtureId} />
+      <input type="hidden" name="displayedDetails" value={displayedDetails} />
       <p className="text-sm leading-6 text-muted">Your answer is for this specific fixture team.</p>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-ink">Can you play?</legend>

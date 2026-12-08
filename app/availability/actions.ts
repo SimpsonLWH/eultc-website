@@ -8,12 +8,14 @@ import { eligibleTeams } from "@/lib/availability/eligibility";
 import {
   getActivePlayerById,
   getFixtureById,
+  markAvailabilityFixtureSeen,
   upsertAvailability,
 } from "@/lib/db";
 import {
   AVAILABILITY_STATUSES,
   type AvailabilityStatus,
 } from "@/lib/db/models/availability-response";
+import { fixtureDetails, fixtureDetailsKey } from "@/lib/fixtures/changes";
 
 // Return inline feedback so the player sees the result beside their answer controls.
 export type AvailabilityActionState = {
@@ -87,9 +89,23 @@ export async function saveAvailabilityAnswer(
     fixtureId,
     status,
     note: note || null,
+    seenFixtureDetails: formData.get("displayedDetails") === fixtureDetailsKey(fixture)
+      ? fixtureDetails(fixture) : undefined,
   });
   revalidatePath("/matches");
   revalidatePath("/");
 
   return { message: "Availability saved.", status };
+}
+
+export async function markFixtureChangesSeen(fixtureId: string, displayedDetails: string) {
+  const user = await requireUser();
+  if (!user.playerId || !user.squad) return;
+  const fixture = await getFixtureById(fixtureId);
+  if (!fixture || fixture.gender !== user.squad || fixture.status === "draft" ||
+    fixture.status === "cancelled" || fixtureDetailsKey(fixture) !== displayedDetails) return;
+
+  await markAvailabilityFixtureSeen(user.playerId, fixtureId, fixtureDetails(fixture));
+  revalidatePath("/");
+  revalidatePath("/matches");
 }
