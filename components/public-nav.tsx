@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ExternalLinkIcon } from "@/components/ui/icons";
 
 const publicLinks = [
+  { href: "/#this-week", label: "This week" },
   { href: "/#club", label: "Club" },
   { href: "/#weekly-tennis", label: "Weekly tennis" },
   { href: "/#clubhouse", label: "Clubhouse" },
