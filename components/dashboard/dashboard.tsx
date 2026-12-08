@@ -40,8 +40,9 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
     Number(b.teamNumber === ownTeam) - Number(a.teamNumber === ownTeam) ||
     a.date.getTime() - b.date.getTime() || a.teamNumber - b.teamNumber
   ) : [];
-  const responses = rows.length && user.playerId && rank !== undefined
-    ? await listPlayerResponses(user.playerId) : [];
+  const previewRows = rows.slice(0, PREVIEW_LIMIT);
+  const responses = previewRows.length && user.playerId && rank !== undefined
+    ? await listPlayerResponses(user.playerId, previewRows.map(({ _id }) => String(_id))) : [];
   const answers = new Map(responses.map(({ fixtureId, status }) => [String(fixtureId), status]));
 
   return (
@@ -85,7 +86,7 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
           {rows.length ? (
             <>
               <ul aria-label="Upcoming fixtures" className="mt-3 divide-y divide-line border-t border-line">
-                {rows.slice(0, PREVIEW_LIMIT).map((fixture) => {
+                {previewRows.map((fixture) => {
                   const status = availabilityLabel(isSignupOpen(fixture, now), answers.get(String(fixture._id)), rank !== undefined);
                   return (
                     <li key={String(fixture._id)} className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2 py-2.5">
