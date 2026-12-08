@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import FixtureCard from "@/components/fixtures/fixture-card";
+import FixtureTimeline from "@/components/fixtures/fixture-timeline";
 import { getCurrentUser } from "@/lib/auth";
 import { listFixtures } from "@/lib/db";
 
@@ -98,25 +98,20 @@ function FixtureSection({
           {emptyText}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {fixtures.map((fixture) => (
-            <FixtureCard
-              key={String(fixture._id)}
-              fixture={{
-                id: String(fixture._id),
-                opponent: fixture.opponent,
-                date: fixture.date,
-                venue: fixture.venue,
-                homeOrAway: fixture.homeOrAway,
-                gender: fixture.gender,
-                teamNumber: fixture.teamNumber,
-                availabilityDeadline: fixture.availabilityDeadline,
-                status: fixture.status,
-              }}
-              showEditLink={showEditLink}
-            />
-          ))}
-        </div>
+        <FixtureTimeline
+          fixtures={fixtures.map((fixture) => ({
+            id: String(fixture._id),
+            opponent: fixture.opponent,
+            date: fixture.date,
+            venue: fixture.venue,
+            homeOrAway: fixture.homeOrAway,
+            gender: fixture.gender,
+            teamNumber: fixture.teamNumber,
+            availabilityDeadline: fixture.availabilityDeadline,
+            status: fixture.status,
+          }))}
+          showEditLink={showEditLink}
+        />
       )}
     </section>
   );
@@ -128,10 +123,8 @@ function FixturesSkeleton() {
       <div className="h-28 max-w-3xl rounded-surface squircle bg-surface" />
       <div className="space-y-4">
         <div className="h-6 w-32 rounded bg-surface" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="h-44 rounded-surface squircle bg-surface" />
-          <div className="h-44 rounded-surface squircle bg-surface" />
-        </div>
+        <div className="h-36 rounded-surface squircle bg-surface sm:ml-[10rem]" />
+        <div className="h-36 rounded-surface squircle bg-surface sm:ml-[10rem]" />
       </div>
     </div>
   );
