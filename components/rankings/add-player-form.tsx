@@ -36,6 +36,7 @@ export default function AddPlayerForm({ squad }: { squad: Squad }) {
 
       <Field error={errors.squad} id="ranking-player-squad" label="Squad">
         <Select
+          key={values.squad}
           aria-describedby={errors.squad ? "ranking-player-squad-error" : undefined}
           aria-invalid={errors.squad ? true : undefined}
           defaultValue={values.squad}
