@@ -81,6 +81,7 @@ describe("signup deadline", () => {
     expect(html).toContain("M1 vs Preview Opponent");
     expect(html).not.toContain("opening time has not been set");
     expect(html).not.toContain('name="status"');
+    expect(html).not.toContain("Signup closes");
   });
 
   it.each(["cancelled", "closed"] as const)("keeps a saved note visible for an excluded %s fixture", async (status) => {
