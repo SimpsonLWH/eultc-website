@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { CalendarCheckIcon, HomeIcon, MoreIcon } from "@/components/ui/icons";
 
 const tabs = [
@@ -55,6 +55,17 @@ function ActiveTabLinks(props: Omit<TabLinksProps, "activePath">) {
 
 function TabLinks({ activePath, isAdmin, mobile }: TabLinksProps) {
   const links = moreLinks.filter(({ adminOnly }) => !adminOnly || isAdmin);
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function closeFromOutside(event: PointerEvent) {
+      const menu = disclosure.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", closeFromOutside);
+    return () => document.removeEventListener("pointerdown", closeFromOutside);
+  }, []);
   const moreActive = links.some(({ href }) =>
     activePath === href || activePath?.startsWith(`${href}/`)
   );
@@ -71,6 +82,7 @@ function TabLinks({ activePath, isAdmin, mobile }: TabLinksProps) {
       ))}
       <details
         className="relative"
+        ref={disclosure}
         onKeyDown={(event) => {
           if (event.key === "Escape" && event.currentTarget.open) {
             event.currentTarget.open = false;
@@ -83,22 +95,26 @@ function TabLinks({ activePath, isAdmin, mobile }: TabLinksProps) {
           {mobile ? <MoreIcon className="size-5" /> : null}
           More
         </summary>
-        <div className={`absolute right-0 z-50 grid w-44 gap-0.5 rounded-surface border border-line bg-surface p-1.5 shadow-lg ${mobile ? "bottom-full mb-2 max-h-[calc(100dvh-max(env(safe-area-inset-bottom),0.75rem)-4.25rem)] overflow-y-auto overscroll-contain" : "top-full mt-2"}`}>
-          {links.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={activePath === href ? "page" : undefined}
-              className="flex min-h-11 items-center rounded-control px-2.5 text-sm font-medium text-club-950 hover:bg-club-50 aria-[current=page]:bg-club-100 focus-visible:outline-2 focus-visible:outline-club-600"
-              onClick={(event) => {
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                  const details = event.currentTarget.closest("details");
-                  if (details) details.open = false;
-                }
-              }}
-            >
-              {label}
-            </Link>
+        <div className={`absolute right-0 z-50 w-48 divide-y divide-line overflow-y-auto overscroll-contain rounded-surface border border-line bg-surface px-2 shadow-lg ${mobile ? "bottom-full mb-2 max-h-[calc(100dvh-max(env(safe-area-inset-bottom),0.75rem)-4.25rem)]" : "top-full mt-2 max-h-[calc(100dvh-5.5rem)]"}`}>
+          {(isAdmin ? ["Clubhouse", "Captain tools"] : ["Clubhouse"]).map((group) => (
+            <div key={group} role="group" aria-label={group} className="py-1.5">
+              <p aria-hidden="true" className="px-2.5 pb-1 pt-1.5 text-xs font-semibold text-muted">{group}</p>
+              {links.filter(({ adminOnly }) => Boolean(adminOnly) === (group === "Captain tools")).map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={activePath === href ? "page" : undefined}
+                  className="flex min-h-11 items-center rounded-control px-2.5 text-sm font-medium text-club-950 hover:bg-club-50 aria-[current=page]:bg-club-100 focus-visible:outline-2 focus-visible:outline-club-600"
+                  onClick={(event) => {
+                    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && disclosure.current) {
+                      disclosure.current.open = false;
+                    }
+                  }}
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
           ))}
         </div>
       </details>
