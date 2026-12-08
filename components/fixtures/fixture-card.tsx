@@ -41,7 +41,7 @@ export default function FixtureCard({
       </p>
 
       <div className="min-w-0">
-        <h4 className="truncate text-base font-semibold text-club-950">
+        <h4 className="text-base font-semibold text-club-950 lg:truncate">
           <Link
             className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-club-600"
             href={`/fixtures/${fixture.id}`}

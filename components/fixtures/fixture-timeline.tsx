@@ -21,15 +21,15 @@ export default function FixtureTimeline({
         return (
           <li
             key={day.key}
-            className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-6"
+            className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:gap-6"
           >
-            <h3 className="flex items-baseline gap-2 self-start sm:sticky sm:top-28 sm:block">
+            <h3 className="flex items-baseline gap-2 self-start lg:sticky lg:top-28 lg:block">
               <span className="block text-base font-semibold text-club-950">
                 {dayOfMonth} {month}
               </span>
               <span className="block text-sm text-muted">{weekday}</span>
             </h3>
-            <div className="relative border-l border-dashed border-control pl-4 sm:pl-6">
+            <div className="relative border-l border-dashed border-control pl-4 lg:pl-6">
               <span
                 aria-hidden="true"
                 className="absolute top-2 -left-[5px] size-2.5 rounded-full bg-club-600 ring-4 ring-canvas"
