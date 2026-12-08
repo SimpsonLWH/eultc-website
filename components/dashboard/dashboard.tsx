@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
-import ImageFrame from "@/components/ui/image-frame";
+import DateTile from "@/components/fixtures/date-tile";
+import { ClockIcon, MapPinIcon } from "@/components/ui/icons";
 import type { CurrentUser } from "@/lib/auth";
 import {
   listFixtures,
@@ -68,34 +69,28 @@ export default async function Dashboard({ user }: DashboardProps) {
       <section aria-label="Next fixture">
         <Card>
           {nextFixture ? (
-            <div className="space-y-5">
-              <ImageFrame ratio="3/1" />
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase text-muted">
-                    Next fixture ·{" "}
-                    {formatTeamLabel(nextFixture.gender, nextFixture.teamNumber)}
-                  </p>
-                  <h2 className="mt-2 text-xl font-semibold text-club-950 sm:text-2xl">
-                    {nextFixture.opponent}
-                  </h2>
-                  <p className="mt-2 text-sm leading-6 text-muted">
+            <div className="flex gap-4 sm:gap-5">
+              <DateTile date={nextFixture.date} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase text-club-700">
+                  Next fixture ·{" "}
+                  {formatTeamLabel(nextFixture.gender, nextFixture.teamNumber)}
+                </p>
+                <h2 className="mt-1 text-xl font-semibold text-club-950 sm:text-2xl">
+                  {nextFixture.opponent}
+                </h2>
+                <ul className="mt-3 space-y-1.5 text-sm text-muted">
+                  <li className="flex items-center gap-2">
+                    <ClockIcon className="size-4 shrink-0" />
                     {formatLondonDate(nextFixture.date)} · Kick-off{" "}
                     {formatLondonTime(nextFixture.date)}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">{nextFixture.venue}</p>
-                  <p className="mt-3 text-sm text-muted">
-                    Signup closes{" "}
-                    {formatLondonDateTime(nextFixture.availabilityDeadline)}
-                  </p>
-                  <p className="mt-2">
-                    <DeadlineCountdown
-                      deadline={nextFixture.availabilityDeadline.toISOString()}
-                      open={isSignupOpen(nextFixture)}
-                    />
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-2">
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <MapPinIcon className="size-4 shrink-0" />
+                    <span className="min-w-0 truncate">{nextFixture.venue}</span>
+                  </li>
+                </ul>
+                <div className="mt-3 flex flex-wrap gap-2">
                   <Badge
                     variant={
                       nextFixture.homeOrAway === "home" ? "club" : "neutral"
@@ -124,9 +119,19 @@ export default async function Dashboard({ user }: DashboardProps) {
             />
           )}
           {nextFixture ? (
-            <div className="mt-5">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <div>
+                <DeadlineCountdown
+                  deadline={nextFixture.availabilityDeadline.toISOString()}
+                  open={isSignupOpen(nextFixture)}
+                />
+                <p className="mt-0.5 text-xs text-muted">
+                  Closes{" "}
+                  {formatLondonDateTime(nextFixture.availabilityDeadline)}
+                </p>
+              </div>
               <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-surface squircle bg-club-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-club-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
+                className="inline-flex min-h-10 items-center justify-center rounded-control squircle bg-club-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-club-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
                 href="/availability"
               >
                 {isSignupOpen(nextFixture)

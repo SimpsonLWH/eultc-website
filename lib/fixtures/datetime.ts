@@ -17,6 +17,13 @@ const wideDateFormatter = new Intl.DateTimeFormat("en-GB", {
   month: "short",
 });
 
+const calendarDayFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: LONDON_TIME_ZONE,
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+});
+
 function partValue(
   parts: Intl.DateTimeFormatPart[],
   type: string
@@ -108,4 +115,18 @@ export function formatLondonDateInput(instant: Date): string {
 export function formatLondonTimeInput(instant: Date): string {
   const parts = londonPartsFormatter.formatToParts(instant);
   return `${partValue(parts, "hour")}:${partValue(parts, "minute")}`;
+}
+
+/** Weekday, day and short month of an instant in UK club time. */
+export function londonCalendarDay(instant: Date): {
+  weekday: string;
+  day: string;
+  month: string;
+} {
+  const parts = calendarDayFormatter.formatToParts(instant);
+  return {
+    weekday: partValue(parts, "weekday"),
+    day: partValue(parts, "day"),
+    month: partValue(parts, "month"),
+  };
 }
