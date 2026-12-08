@@ -19,7 +19,7 @@ import {
   formatLondonDateTime,
   formatLondonTime,
 } from "@/lib/fixtures/datetime";
-import { formatTeamLabel } from "@/lib/fixtures/team-label";
+import { formatTeamCode } from "@/lib/fixtures/team-label";
 import DeadlineCountdown from "./deadline-countdown";
 
 type DashboardProps = {
@@ -73,11 +73,11 @@ export default async function Dashboard({ user }: DashboardProps) {
               <DateTile date={nextFixture.date} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase text-club-700">
-                  Next fixture ·{" "}
-                  {formatTeamLabel(nextFixture.gender, nextFixture.teamNumber)}
+                  Next fixture
                 </p>
                 <h2 className="mt-1 text-xl font-semibold text-club-950 sm:text-2xl">
-                  {nextFixture.opponent}
+                  {formatTeamCode(nextFixture.gender, nextFixture.teamNumber)}{" "}
+                  vs {nextFixture.opponent}
                 </h2>
                 <ul className="mt-3 space-y-1.5 text-sm text-muted">
                   <li className="flex items-center gap-2">

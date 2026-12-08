@@ -6,6 +6,11 @@ export function formatTeamLabel(gender: TeamGender, teamNumber: number): string 
   return `${genderLabel} ${teamNumber}${ordinalSuffix(teamNumber)} team`;
 }
 
+// Short team code captains use when scanning fixtures, e.g. "M1" or "W2".
+export function formatTeamCode(gender: TeamGender, teamNumber: number): string {
+  return `${gender === "male" ? "M" : "W"}${teamNumber}`;
+}
+
 // Handle 11th-13th before applying the ordinary last-digit ordinal suffix.
 function ordinalSuffix(value: number): string {
   const lastTwoDigits = value % 100;

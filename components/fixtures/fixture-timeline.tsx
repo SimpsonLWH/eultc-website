@@ -34,7 +34,7 @@ export default function FixtureTimeline({
                 aria-hidden="true"
                 className="absolute top-2 -left-[5px] size-2.5 rounded-full bg-club-600 ring-4 ring-canvas"
               />
-              <ul className="space-y-3">
+              <ul className="divide-y divide-line overflow-hidden rounded-surface squircle border border-line bg-surface">
                 {day.fixtures.map((fixture) => (
                   <li key={fixture.id}>
                     <FixtureCard fixture={fixture} showEditLink={showEditLink} />
