@@ -36,15 +36,29 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
   if (!isAdmin && !user.playerId) redirect("/auth/not-listed");
 
   const { week } = await searchParams;
-  const display = await loadDisplayMatchweek(user, week);
+  const { display, lockedResponses } = await loadDisplayMatchweek(user, week);
+  const history = lockedResponses.length > 0 ? (
+    <details className="space-y-4 rounded-surface squircle border border-line bg-surface p-4">
+      <summary className="cursor-pointer font-semibold text-club-700">Your locked responses</summary>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {lockedResponses.map(({ fixture, response }) => (
+          <FixtureResponseCard key={String(fixture._id)} fixtureId={String(fixture._id)}
+            fixture={fixture} locked savedResponse={response} />
+        ))}
+      </div>
+    </details>
+  ) : null;
   if (!display) {
     return (
-      <Card>
-        <h2 className="font-semibold text-club-950">
-          {week === undefined ? "No matchweeks yet" : "Matchweek unavailable"}
-        </h2>
-        {week !== undefined ? <Link className={linkClass} href="/matches">Go to current matchweek</Link> : null}
-      </Card>
+      <>
+        <Card>
+          <h2 className="font-semibold text-club-950">
+            {week === undefined ? "No matchweeks yet" : "Matchweek unavailable"}
+          </h2>
+          {week !== undefined ? <Link className={linkClass} href="/matches">Go to current matchweek</Link> : null}
+        </Card>
+        {history}
+      </>
     );
   }
 
@@ -91,6 +105,7 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
           <div className="grid items-start gap-4 lg:grid-cols-2">{cards}</div>
         </details>
       ) : null}
+      {history}
     </div>
   );
 }

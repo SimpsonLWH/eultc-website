@@ -1,6 +1,8 @@
-import { loadFixtureSelectionData, loadMemberMatchweek } from "@/lib/matchweeks/load";
+import { isSignupOpen } from "@/lib/dashboard/next-fixture";
+import { listPlayerResponses } from "@/lib/db";
+import { loadFixtureSelectionData, loadMemberFixtures } from "@/lib/matchweeks/load";
 import { resolveMemberAvailability } from "@/lib/matchweeks/member-availability";
-import type { MatchweekViewer } from "@/lib/matchweeks/query";
+import { resolveMatchweekDay, type MatchweekViewer } from "@/lib/matchweeks/query";
 import {
   buildMatchweekSelection,
   isMatchweekPast,
@@ -44,10 +46,29 @@ export async function loadDisplayMatchweek(
   requestedWeek?: unknown,
   now = new Date()
 ) {
-  const day = await loadMemberMatchweek(viewer, requestedWeek, now);
-  if (!day) {
-    return null;
-  }
+  const [fixtures, saved] = await Promise.all([
+    loadMemberFixtures(viewer, "all", now),
+    viewer.role !== "admin" && viewer.playerId && viewer.squad ? listPlayerResponses(viewer.playerId) : [],
+  ]);
+  const day = resolveMatchweekDay(fixtures, requestedWeek, now);
+  const display = day && await buildDisplayMatchweek(viewer, day, now);
+  const visibleIds = new Set(display?.availability?.entries.map(({ fixture }) => String(fixture._id)));
+  const savedByFixture = new Map(saved.map((response) => [String(response.fixtureId), response]));
+  const lockedResponses = fixtures.flatMap((fixture) => {
+    const id = String(fixture._id);
+    const response = savedByFixture.get(id);
+    return response && !visibleIds.has(id) && !isSignupOpen(fixture, now)
+      ? [{ fixture, response }] : [];
+  });
+
+  return { display, lockedResponses };
+}
+
+async function buildDisplayMatchweek(
+  viewer: MatchweekViewer & { playerId: string | null },
+  day: NonNullable<ReturnType<typeof resolveMatchweekDay<FixtureWithId>>>,
+  now: Date,
+) {
   const fixtures = day.groups.flatMap((group) => group.fixtures);
   const data = await loadFixtureSelectionData(fixtures);
   const groups = [day.primaryGroup, ...day.groups.filter((group) => group !== day.primaryGroup)];

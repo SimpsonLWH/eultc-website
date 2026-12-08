@@ -19,6 +19,7 @@ vi.mock("@/lib/auth", () => {
 vi.mock("@/lib/db", () => ({
   getFixtureById: vi.fn(),
   listFixtures: vi.fn(),
+  listPlayerResponses: async () => [],
   listRankings: async () => [],
   listResponsesForFixtures: async () => [],
 }));
