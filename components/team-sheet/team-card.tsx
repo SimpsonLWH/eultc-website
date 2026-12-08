@@ -2,8 +2,7 @@ import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
 import { formatLondonTime } from "@/lib/fixtures/datetime";
 import { formatFixtureTitle } from "@/lib/fixtures/team-label";
-import type { SelectionTeam } from "@/lib/selection/build-selection";
-import type { FixtureWithId } from "@/lib/selection/matchweek";
+import type { FixtureWithId, SelectionTeam } from "@/lib/selection/matchweek";
 import type { PlayerDirectory } from "./matchweek-sheet";
 
 type TeamCardProps = {

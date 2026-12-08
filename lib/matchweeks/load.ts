@@ -3,7 +3,7 @@ import type { FixtureScope } from "@/lib/db/fixtures";
 import type { Squad } from "@/lib/rankings/squad";
 import type { FixtureWithId } from "@/lib/selection/matchweek";
 
-import { canViewFixture, resolveMatchweekDay, summarizeNextMatchweek, type MatchweekViewer } from "./query";
+import { canViewFixture, summarizeNextMatchweek, type MatchweekViewer } from "./query";
 
 export async function loadMemberFixtures(
   viewer: MatchweekViewer,
@@ -24,14 +24,6 @@ export async function loadMemberFixtures(
 export async function loadMemberFixture(viewer: MatchweekViewer, fixtureId: string) {
   const fixture = await getFixtureById(fixtureId);
   return fixture && canViewFixture(viewer, fixture) ? fixture : null;
-}
-
-export async function loadMemberMatchweek(
-  viewer: MatchweekViewer,
-  requestedWeek?: unknown,
-  now = new Date()
-) {
-  return resolveMatchweekDay(await loadMemberFixtures(viewer, "all", now), requestedWeek, now);
 }
 
 export async function loadPublicNextMatchweek(now = new Date()) {

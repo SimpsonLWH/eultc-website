@@ -1,15 +1,25 @@
 import { formatLondonDateInput } from "../fixtures/datetime";
 import { eligibleTeams } from "../availability/eligibility";
-import type { FixtureStatus, TeamGender } from "../db/models/fixture";
+import type { Fixture, FixtureStatus, TeamGender } from "../db/models/fixture";
 
-import {
-  type SelectionPlayer,
-  type SelectionResponse,
-  type SelectionResult,
-  type SelectionSlot,
-  type SelectionTeam,
-} from "./build-selection";
-import type { Fixture } from "../db/models/fixture";
+export const SEEDS_PER_TEAM = 4;
+
+export type SelectionPlayer = {
+  id: string;
+  name: string;
+  rankingPosition: number;
+  isActive: boolean;
+};
+
+type SelectionSlot = {
+  seed: number;
+  playerId: string | null;
+};
+
+export type SelectionTeam = {
+  teamNumber: number;
+  slots: SelectionSlot[];
+};
 
 /**
  * T08 - matchweek rules.
@@ -40,7 +50,11 @@ export type Matchweek<T extends MatchweekFixture = MatchweekFixture> = {
 export type MatchweekSelectionTeam = SelectionTeam & { fixtureId: string };
 
 export type MatchweekSelection = {
-  result: Omit<SelectionResult, "teams"> & { teams: MatchweekSelectionTeam[] };
+  result: {
+    teams: MatchweekSelectionTeam[];
+    incomplete: boolean;
+    unfilledSlots: number;
+  };
   /** Four ordered reserve slots after the selected teams. */
   reserves: SelectionReserve[];
   /** Distinct players with any response across the matchweek's fixtures. */
@@ -49,7 +63,9 @@ export type MatchweekSelection = {
   unavailablePlayerCount: number;
 };
 
-export type MatchweekResponse = SelectionResponse & {
+export type MatchweekResponse = {
+  playerId: string;
+  status: "available" | "unavailable";
   fixtureId: string;
 };
 
@@ -148,7 +164,7 @@ export function buildMatchweekSelection<
   const sortedPlayers = [...playersById.values()].sort(compareByRank);
   const statusByFixture = new Map<
     string,
-    Map<string, SelectionResponse["status"]>
+    Map<string, MatchweekResponse["status"]>
   >();
   const respondedPlayerIds = new Set<string>();
   const availablePlayerIds = new Set<string>();
@@ -166,7 +182,7 @@ export function buildMatchweekSelection<
 
     const fixtureResponses =
       statusByFixture.get(response.fixtureId) ??
-      new Map<string, SelectionResponse["status"]>();
+      new Map<string, MatchweekResponse["status"]>();
     const existing = fixtureResponses.get(response.playerId);
     if (!existing || response.status === "available") {
       fixtureResponses.set(response.playerId, response.status);
@@ -189,9 +205,9 @@ export function buildMatchweekSelection<
             !selectedPlayerIds.has(player.id) &&
             availableForFixture?.get(player.id) === "available"
         )
-        .slice(0, 4);
+        .slice(0, SEEDS_PER_TEAM);
       const slots: SelectionSlot[] = Array.from(
-        { length: 4 },
+        { length: SEEDS_PER_TEAM },
         (_, seedIndex) => {
           const player = eligible[seedIndex];
           if (player) {
@@ -208,7 +224,7 @@ export function buildMatchweekSelection<
   );
 
   const selectedCount = selectedPlayerIds.size;
-  const unfilledSlots = input.matchweek.fixtures.length * 4 - selectedCount;
+  const unfilledSlots = input.matchweek.fixtures.length * SEEDS_PER_TEAM - selectedCount;
   const result: MatchweekSelection["result"] = {
     teams,
     incomplete: unfilledSlots > 0,
