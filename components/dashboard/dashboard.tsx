@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import FixtureChangeNotice from "@/components/availability/fixture-change-notice";
 import DateTile from "@/components/fixtures/date-tile";
 import Badge from "@/components/ui/badge";
 import type { CurrentUser } from "@/lib/auth";
@@ -7,6 +8,7 @@ import { eligibleTeams } from "@/lib/availability/eligibility";
 import { isSignupOpen, selectNextEligibleFixture } from "@/lib/dashboard/next-fixture";
 import { listPlayerResponses, listRankings } from "@/lib/db";
 import type { AvailabilityStatus } from "@/lib/db/models/availability-response";
+import { unseenFixtureChanges } from "@/lib/fixtures/changes";
 import { formatLondonDate, formatLondonDateInput, formatLondonTime, londonCalendarDay } from "@/lib/fixtures/datetime";
 import { formatFixtureTitle, formatTeamCode } from "@/lib/fixtures/team-label";
 import { loadMemberFixtures } from "@/lib/matchweeks/load";
@@ -42,7 +44,7 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
   ) : [];
   const responses = rows.length && user.playerId && rank !== undefined
     ? await listPlayerResponses(user.playerId) : [];
-  const answers = new Map(responses.map(({ fixtureId, status }) => [String(fixtureId), status]));
+  const answers = new Map(responses.map((response) => [String(response.fixtureId), response]));
   const visibleRows = rows.slice(0, PREVIEW_LIMIT);
   const pendingCount = rank === undefined ? 0 : visibleRows.filter((fixture) =>
     isSignupOpen(fixture, now) && !answers.has(String(fixture._id))
@@ -88,9 +90,12 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
         {rows.length ? (
           <ul aria-label="Upcoming fixtures" className="divide-y divide-line">
             {visibleRows.map((fixture) => {
-              const status = availabilityLabel(isSignupOpen(fixture, now), answers.get(String(fixture._id)), rank !== undefined);
+              const fixtureId = String(fixture._id);
+              const answer = answers.get(fixtureId);
+              const status = availabilityLabel(isSignupOpen(fixture, now), answer?.status, rank !== undefined);
+              const changes = unseenFixtureChanges(fixture, answer);
               return (
-                <li key={String(fixture._id)} className="grid grid-cols-[2.5rem_minmax(0,1fr)_6.25rem] items-center gap-2 px-3 py-2 sm:px-4">
+                <li key={fixtureId} className="grid grid-cols-[2.5rem_minmax(0,1fr)_6.25rem] items-center gap-2 px-3 py-2 sm:px-4">
                   <time dateTime={fixture.date.toISOString()} className="text-xs font-semibold text-club-800">{formatLondonTime(fixture.date)}</time>
                   <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm font-semibold text-club-950">{formatFixtureTitle(fixture)}</p>
@@ -99,6 +104,11 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
                   <Badge className="justify-center text-center" variant={status === "Available" || status === "Signup open" ? "club" : "neutral"}>
                     {status}
                   </Badge>
+                  {changes.length > 0 ? (
+                    <div className="col-span-full">
+                      <FixtureChangeNotice fixtureId={fixtureId} fixture={fixture} changes={changes} />
+                    </div>
+                  ) : null}
                 </li>
               );
             })}

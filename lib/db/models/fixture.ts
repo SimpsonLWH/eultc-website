@@ -1,5 +1,7 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
+import { fixtureDetailsSchema } from "./fixture-details";
+
 // Literal unions keep API and database fixture values in sync.
 export const HOME_OR_AWAY = ["home", "away"] as const;
 export type HomeOrAway = (typeof HOME_OR_AWAY)[number];
@@ -21,6 +23,7 @@ const fixtureSchema = new Schema(
     teamNumber: { type: Number, required: true, min: 1, max: 10 },
     availabilityDeadline: { type: Date, required: true },
     status: { type: String, required: true, enum: [...FIXTURE_STATUSES], default: "draft" },
+    originalDetails: fixtureDetailsSchema,
   },
   { timestamps: true, collection: "fixtures" }
   // The date index supports schedule queries and chronological sorting.
