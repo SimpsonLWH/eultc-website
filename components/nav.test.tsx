@@ -13,11 +13,13 @@ describe.each([DesktopNav, MobileTabBar])("clubhouse navigation: %p", (Nav) => {
     expect(html).toMatch(/<summary[^>]*>.*More.*<\/summary>/);
     expect(html).toMatch(/<details[^>]*>.*href="\/fixtures".*href="\/rankings".*<\/details>/);
     expect(html).not.toMatch(/href="\/(selection|members|fixtures\/new|signup)"/);
+    expect(html).not.toContain('aria-label="Captain tools"');
   });
 
   it("puts existing captain tools under More", () => {
     const html = renderToStaticMarkup(<Nav isAdmin />);
     expect(html).toMatch(/<details[^>]*>.*href="\/selection".*href="\/members".*href="\/fixtures\/new".*<\/details>/);
     expect(html).toMatch(/aria-current="page"[^>]*href="\/fixtures\/new"|href="\/fixtures\/new"[^>]*aria-current="page"/);
+    expect(html).toMatch(/aria-label="Clubhouse"[^]*href="\/rankings"[^]*aria-label="Captain tools"[^]*href="\/selection"/);
   });
 });
