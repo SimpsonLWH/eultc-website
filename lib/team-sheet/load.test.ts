@@ -70,4 +70,21 @@ describe("loadDisplayMatchweek", () => {
 
     expect((await loadDisplayMatchweek())?.lastPlayed).toBe(false);
   });
+
+  it("uses the next actual kickoff when neither same-day group has responses", async () => {
+    vi.setSystemTime(new Date("2026-10-25T14:00:00.000Z"));
+    vi.mocked(listResponsesForFixtures).mockResolvedValue([]);
+    vi.mocked(listFixtures).mockResolvedValue([
+      { ...fixture, date: new Date("2026-10-25T13:00:00.000Z") },
+      lateFixture,
+      {
+        ...fixture,
+        _id: new Types.ObjectId(),
+        date: new Date("2026-10-25T18:00:00.000Z"),
+        teamNumber: 2,
+      },
+    ]);
+
+    expect((await loadDisplayMatchweek())?.matchweek.key).toBe("2026-10-25|female");
+  });
 });

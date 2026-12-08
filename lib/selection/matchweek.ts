@@ -233,14 +233,26 @@ export function isMatchweekPast(matchweek: Matchweek, now: Date): boolean {
 }
 
 /**
- * The matchweek the main sheet shows: the next upcoming one, falling back to
+ * The matchweek containing the next upcoming fixture, falling back to
  * the most recent past one, or null when no published fixture exists.
  */
 export function resolveDisplayMatchweek<T extends MatchweekFixture>(
   matchweeks: Matchweek<T>[],
   now = new Date()
 ): Matchweek<T> | null {
-  return matchweeks.find((group) => !isMatchweekPast(group, now))
-    ?? matchweeks.at(-1)
-    ?? null;
+  const nowMillis = now.getTime();
+  let nextMatchweek: Matchweek<T> | null = null;
+  let nextKickoff = Infinity;
+
+  for (const group of matchweeks) {
+    for (const fixture of group.fixtures) {
+      const kickoff = fixture.date.getTime();
+      if (kickoff >= nowMillis && kickoff < nextKickoff) {
+        nextMatchweek = group;
+        nextKickoff = kickoff;
+      }
+    }
+  }
+
+  return nextMatchweek ?? matchweeks.at(-1) ?? null;
 }
