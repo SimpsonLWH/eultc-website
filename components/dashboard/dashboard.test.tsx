@@ -108,6 +108,38 @@ it("explains when the member is not ranked without showing a teammate's fixtures
   expect(html.match(/href="\/matches"/g)).toHaveLength(1);
 });
 
+it("prompts for availability when only a fixture beyond the preview still needs an answer", async () => {
+  const now = new Date("2026-07-10T12:00:00Z");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+  try {
+    const fixtures = Array.from({ length: 6 }, (_, i) => ({
+      _id: new Types.ObjectId(), __v: 0, opponent: `Opponent ${i + 1}`, venue: "Meadows",
+      teamNumber: 1, gender: "female", homeOrAway: "home", status: "open",
+      date: new Date(Date.UTC(2026, 6, 11, 12, i)), availabilityDeadline: new Date("2026-07-11T11:00:00Z"),
+      createdAt: now, updatedAt: now,
+    } as const));
+    vi.mocked(loadMemberFixtures).mockResolvedValue(fixtures);
+    vi.mocked(listRankings).mockResolvedValue([{
+      id: String(playerId), name: user.name, email: user.email, squad: "female",
+      rankingPosition: 1, isActive: true, isAdmin: false,
+    }]);
+    vi.mocked(listPlayerResponses).mockResolvedValue(fixtures.slice(0, 5).map(({ _id }) => ({
+      _id: new Types.ObjectId(), __v: 0, playerId, fixtureId: _id,
+      status: "available", note: null, createdAt: now, updatedAt: now,
+    })));
+
+    const html = (await renderDashboard()).replaceAll("<!-- -->", "");
+    expect(html).toContain("W1 vs Opponent 5");
+    expect(html).not.toContain("W1 vs Opponent 6");
+    expect(listPlayerResponses).toHaveBeenCalledExactlyOnceWith(String(playerId), fixtures.map(({ _id }) => String(_id)));
+    expect(html).toContain(">Set availability</a>");
+    expect(html).toContain(">1 to answer</strong>");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("alerts a player who already answered after a fixture moves without replacing their answer", async () => {
   const now = new Date("2026-07-10T12:00:00Z");
   vi.useFakeTimers({ toFake: ["Date"] });

@@ -43,10 +43,10 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
     a.date.getTime() - b.date.getTime() || a.teamNumber - b.teamNumber
   ) : [];
   const visibleRows = rows.slice(0, PREVIEW_LIMIT);
-  const responses = visibleRows.length && user.playerId && rank !== undefined
-    ? await listPlayerResponses(user.playerId, visibleRows.map(({ _id }) => String(_id))) : [];
+  const responses = rows.length && user.playerId && rank !== undefined
+    ? await listPlayerResponses(user.playerId, rows.map(({ _id }) => String(_id))) : [];
   const answers = new Map(responses.map((response) => [String(response.fixtureId), response]));
-  const pendingCount = rank === undefined ? 0 : visibleRows.filter((fixture) =>
+  const pendingCount = rank === undefined ? 0 : rows.filter((fixture) =>
     isSignupOpen(fixture, now) && !answers.has(String(fixture._id))
   ).length;
   const matchday = next ? londonCalendarDay(next.date) : null;
