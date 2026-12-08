@@ -182,6 +182,7 @@ async function seedPreviewData(
       input.players.map((player) => ({
         name: player.name,
         email: player.previewEmail,
+        squad: "male",
         rankingPosition: player.rank,
         isActive: true,
       }))
@@ -193,6 +194,7 @@ async function seedPreviewData(
     await PlayerModel.create({
       name: ADMIN_NAME,
       email: ADMIN_EMAIL,
+      squad: "male",
       rankingPosition: input.players.length + 1,
       isActive: false,
     });

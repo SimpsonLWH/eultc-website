@@ -35,9 +35,10 @@ export default async function SelectionPage() {
 
 // Load only accepting or recently closed fixtures after enforcing captain access.
 async function SelectionContent() {
-  const [allFixtures, players] = await Promise.all([
+  const [allFixtures, maleRankings, femaleRankings] = await Promise.all([
     listFixtures("all", { includeDrafts: true }),
-    listRankings(),
+    listRankings("male"),
+    listRankings("female"),
   ]);
   const now = new Date().getTime();
   const recentCutoff = now - 7 * 24 * 60 * 60 * 1000;
@@ -48,24 +49,20 @@ async function SelectionContent() {
     // updatedAt provides the existing closest available definition of when a fixture was closed.
     return fixture.status === "closed" && fixture.updatedAt.getTime() >= recentCutoff;
   });
-  const activePlayerIds = new Set(players.map((player) => player.id));
+  const rankings = { male: maleRankings, female: femaleRankings };
   // Load all visible fixture answers in one uncached query for current counts.
   const responses = await listResponsesForFixtures(
     fixtures.map((fixture) => String(fixture._id))
   );
   const responsesByFixture = new Map<string, typeof responses>();
   for (const response of responses) {
-    const playerId = String(response.playerId);
-    if (!activePlayerIds.has(playerId)) {
-      continue;
-    }
     const fixtureId = String(response.fixtureId);
     const fixtureResponses = responsesByFixture.get(fixtureId) ?? [];
     fixtureResponses.push(response);
     responsesByFixture.set(fixtureId, fixtureResponses);
   }
   const summaries = fixtures.map((fixture) => {
-    const eligiblePlayers = playersEligibleForTeam(players, fixture.teamNumber);
+    const eligiblePlayers = playersEligibleForTeam(rankings[fixture.gender], fixture.teamNumber);
     const eligiblePlayerIds = new Set(
       eligiblePlayers.map((player) => player.id)
     );

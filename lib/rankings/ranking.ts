@@ -1,16 +1,19 @@
 /**
  * Pure ranking-order helpers.
  *
- * The database keeps every player's ranking position unique. Active players
+ * The database keeps each squad's ranking positions unique. Active players
  * occupy positions 1..N, inactive roster players follow, and captain/admin
  * accounts are kept outside the member ranking. These helpers only reshape
  * arrays; persistence lives in lib/db/rankings.ts.
  */
 
+import type { Squad } from "./squad";
+
 export type RankingAccount = {
   id: string;
   name: string;
   email: string;
+  squad: Squad;
   rankingPosition: number;
   isActive: boolean;
   isAdmin: boolean;
@@ -24,6 +27,7 @@ export type RankingPartition = {
 
 export type RankingPositionUpdate = {
   id: string;
+  squad: Squad;
   rankingPosition: number;
   isActive: boolean;
 };
@@ -96,7 +100,31 @@ export function buildPositionUpdates({
 }: RankingPartition): RankingPositionUpdate[] {
   return [...active, ...inactive, ...admins].map((account, index) => ({
     id: account.id,
+    squad: account.squad,
     rankingPosition: index + 1,
     isActive: account.isActive,
   }));
+}
+
+export function reassignRankingPlayer(
+  accounts: RankingAccount[],
+  playerId: string,
+  squad: Squad
+): RankingPositionUpdate[] | null {
+  const player = accounts.find((account) => account.id === playerId);
+  if (!player || player.isAdmin || player.squad === squad) {
+    return null;
+  }
+
+  const source = partitionRankingAccounts(
+    accounts.filter((account) => account.squad === player.squad && account.id !== playerId)
+  );
+  const destination = partitionRankingAccounts(accounts.filter((account) => account.squad === squad));
+  const moved = { ...player, squad };
+  if (moved.isActive) {
+    destination.active.push(moved);
+  } else {
+    destination.inactive.push(moved);
+  }
+  return [...buildPositionUpdates(source), ...buildPositionUpdates(destination)];
 }

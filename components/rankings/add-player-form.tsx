@@ -6,15 +6,17 @@ import type { ReactNode } from "react";
 import { addPlayerAction, type AddPlayerState } from "@/app/rankings/actions";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
+import Select from "@/components/ui/select";
+import { SQUADS, SQUAD_LABELS, type Squad } from "@/lib/rankings/squad";
 import { emptyAddPlayerValues } from "@/lib/rankings/validate";
 
 // Render field errors and reset cleanly after the server confirms the addition.
-export default function AddPlayerForm() {
+export default function AddPlayerForm({ squad }: { squad: Squad }) {
   const [state, formAction, pending] = useActionState<
     AddPlayerState,
     FormData
   >(addPlayerAction, null);
-  const values = state?.values ?? emptyAddPlayerValues;
+  const values = state?.values ?? { ...emptyAddPlayerValues, squad };
   const errors = state?.errors ?? {};
 
   return (
@@ -31,6 +33,21 @@ export default function AddPlayerForm() {
           </p>
         ) : null}
       </div>
+
+      <Field error={errors.squad} id="ranking-player-squad" label="Squad">
+        <Select
+          aria-describedby={errors.squad ? "ranking-player-squad-error" : undefined}
+          aria-invalid={errors.squad ? true : undefined}
+          defaultValue={values.squad}
+          id="ranking-player-squad"
+          name="squad"
+          required
+        >
+          {SQUADS.map((option) => (
+            <option key={option} value={option}>{SQUAD_LABELS[option]}</option>
+          ))}
+        </Select>
+      </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field

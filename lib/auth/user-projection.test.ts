@@ -26,6 +26,7 @@ describe("Better Auth user projection", () => {
       name: "Club Captain",
       role: "admin",
       playerId: "player-1",
+      squad: "male",
     });
   });
 
@@ -46,7 +47,17 @@ describe("Better Auth user projection", () => {
       name: "Social Member",
       role: "player",
       playerId: null,
+      squad: null,
     });
+  });
+
+  it("keeps the linked player's assigned squad", () => {
+    const user = projectCurrentUser(
+      { id: "user-4", email: "player@example.com", role: "player" },
+      { _id: { toString: () => "player-4" }, squad: "female" }
+    );
+
+    expect(user.squad).toBe("female");
   });
 
   it("rejects an unpaid player from member access", () => {
@@ -58,6 +69,7 @@ describe("Better Auth user projection", () => {
           name: "Social Member",
           role: "player",
           playerId: null,
+          squad: null,
         },
         false
       )
@@ -71,6 +83,7 @@ describe("Better Auth user projection", () => {
       name: "Social Member",
       role: "player" as const,
       playerId: null,
+      squad: null,
     };
     const admin = { ...player, id: "user-3", role: "admin" as const };
 

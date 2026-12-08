@@ -1,10 +1,12 @@
 import { normalizeEmail } from "../membership/policy";
+import type { Squad } from "../rankings/squad";
 
 export type CurrentUser = {
   id: string;
   email: string;
   name: string;
   playerId: string | null;
+  squad: Squad | null;
   role: "player" | "admin" | null;
 };
 
@@ -18,6 +20,7 @@ type SessionUser = {
 type PlayerLink = {
   _id: { toString(): string };
   name?: string | null;
+  squad?: Squad;
 };
 
 export function normalizeClubRole(
@@ -43,6 +46,7 @@ export function projectCurrentUser(
     name: user.name?.trim() || normalizeEmail(user.email),
     role: normalizeClubRole(user.role),
     playerId: player ? player._id.toString() : null,
+    squad: player ? (player.squad ?? "male") : null,
   };
 }
 

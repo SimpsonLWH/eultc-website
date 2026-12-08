@@ -13,7 +13,15 @@ npm run dev
 - `MONGODB_URI` is read from `.env.local`, which is never committed.
 - Local sign-up uses a shared invite plus the temporary paid-email list. Seeded quick-login accounts use `AUTH_DEV_PASSWORD` (default: `eultc-dev-password`).
 - For a new production admin, provision the email and print the current invite with `npm run auth:bootstrap -- --email captain@example.com --name "Club Captain"`, then self-register through that link.
-- JSON API: `/api/health`, `/api/fixtures?scope=upcoming|past|all`, `/api/fixtures/[fixtureId]`, `/api/rankings`.
+- JSON API: `/api/health`, `/api/fixtures?scope=upcoming|past|all`, `/api/fixtures/[fixtureId]`, `/api/rankings?squad=male|female` (defaults to `male`).
+
+### Upgrade an existing roster
+
+Before deploying squad-aware rankings to an existing database, pause roster
+writes and run `npm run db:migrate:player-squads` with its `MONGODB_URI`. The
+command backfills players without a squad to men's, creates the unique
+`(squad, rankingPosition)` index, and removes the old global rank index.
+It can be safely rerun. Deploy the updated app before resuming roster writes.
 
 ### BUCS organiser preview
 
