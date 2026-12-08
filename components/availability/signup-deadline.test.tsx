@@ -1,0 +1,67 @@
+import { Types } from "mongoose";
+import { renderToReadableStream } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import AvailabilityPage from "@/app/availability/page";
+import SelectionPage from "@/app/selection/page";
+import { listFixtures } from "@/lib/db";
+
+const fixtureId = new Types.ObjectId();
+
+vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("@/lib/auth", () => {
+  const user = { role: "admin", playerId: "player-1" };
+  return {
+    getCurrentUser: async () => user,
+    requireAdmin: async () => user,
+    requireUser: async () => user,
+  };
+});
+vi.mock("@/app/availability/actions", () => ({
+  saveAvailabilityAnswer: vi.fn(),
+}));
+vi.mock("@/lib/db", () => ({
+  listFixtures: vi.fn(),
+  getActivePlayerById: async () => ({ rankingPosition: 1 }),
+  listPlayerResponses: async () => [],
+  listRankings: async () => [],
+  listResponsesForFixtures: async () => [],
+}));
+
+describe("signup deadline", () => {
+  beforeEach(() => {
+    const hour = 60 * 60 * 1000;
+    const now = Date.now();
+    vi.mocked(listFixtures).mockResolvedValue([
+      {
+        _id: fixtureId,
+        __v: 0,
+        opponent: "Preview Opponent",
+        venue: "Preview venue",
+        date: new Date(now + hour),
+        availabilityDeadline: new Date(now - hour),
+        status: "open",
+        teamNumber: 1,
+        gender: "male",
+        homeOrAway: "home",
+        createdAt: new Date(now - 8 * 24 * hour),
+        updatedAt: new Date(now - 8 * 24 * hour),
+      },
+    ]);
+  });
+
+  it("keeps a fixture in the captain’s tracker after the deadline", async () => {
+    const stream = await renderToReadableStream(<SelectionPage />);
+    await stream.allReady;
+    const html = await new Response(stream).text();
+    expect(html).toContain(`href="/selection/${fixtureId}"`);
+  });
+
+  it("tells the player that an expired signup is closed", async () => {
+    const stream = await renderToReadableStream(<AvailabilityPage />);
+    await stream.allReady;
+    const html = await new Response(stream).text();
+    expect(html).toContain("Signup has closed.");
+    expect(html).not.toContain("opening time has not been set");
+  });
+});

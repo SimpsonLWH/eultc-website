@@ -84,8 +84,7 @@ async function AvailabilityContent() {
           <h2 className="font-semibold text-club-950">No open signup right now</h2>
           {nextFixture ? (
             <p className="mt-2 text-sm leading-6 text-muted">
-              Next fixture: {nextFixture.opponent} on {formatFixtureDate(nextFixture.date)}. Its
-              signup opening time has not been set.
+              Next fixture: {nextFixture.opponent} on {formatFixtureDate(nextFixture.date)}. Signup has closed.
             </p>
           ) : null}
         </section>
