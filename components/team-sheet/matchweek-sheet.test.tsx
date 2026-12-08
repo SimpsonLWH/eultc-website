@@ -65,6 +65,27 @@ describe("MatchweekSheet", () => {
     expect(html).not.toContain("Wed 4 Nov");
   });
 
+  it("shows both captain actions in an incomplete team summary", () => {
+    const [matchweek] = groupFixturesIntoMatchweeks([fixture]);
+    const selection = buildMatchweekSelection({
+      matchweek,
+      players: [{ id: "player-1", name: "Player 1", rankingPosition: 1, isActive: true }],
+      responses: [{ fixtureId: String(fixture._id), playerId: "player-1", status: "available" }],
+    });
+    const html = renderToStaticMarkup(
+      <MatchweekSheet
+        currentPlayerId={null}
+        isAdmin
+        showSelectionAction
+        matchweek={matchweek}
+        playersById={playersById}
+        selection={selection}
+      />
+    );
+
+    expect(html).toMatch(/role="status"[^>]*>[^<]*3 unfilled slots[^<]*<\/p><div[^>]*><a[^>]*href="\/selection"[^>]*>Open response tracker<\/a><a[^>]*href="\/selection"[^>]*>Open Selection<\/a>/);
+  });
+
   it("shows a responded-player summary and four reserve slots", () => {
     const html = renderToStaticMarkup(
       <MatchweekSheet

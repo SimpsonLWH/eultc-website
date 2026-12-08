@@ -28,6 +28,8 @@ type MatchweekSheetProps = {
   showSelectionAction?: boolean;
 };
 
+const captainActionClass = "inline-flex min-h-10 items-center text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600";
+
 // The live sheet for one matchweek: date, signup counts and one team per fixture.
 export default function MatchweekSheet({
   matchweek,
@@ -107,14 +109,18 @@ export default function MatchweekSheet({
               · {availablePlayerCount} available for {capacity} team slots
             </p>
           ) : null}
-          {showSelectionAction ? (
-            <Link
-              href="/selection"
-              className="inline-flex min-h-10 items-center text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
-            >
-              Open Selection
-            </Link>
-          ) : null}
+          <div className="ml-auto flex flex-wrap justify-end gap-x-4">
+            {showIncompleteSummary ? (
+              <Link href="/selection" className={captainActionClass}>
+                Open response tracker
+              </Link>
+            ) : null}
+            {showSelectionAction ? (
+              <Link href="/selection" className={captainActionClass}>
+                Open Selection
+              </Link>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
