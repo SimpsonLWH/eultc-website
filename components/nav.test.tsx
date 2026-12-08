@@ -5,6 +5,11 @@ import { DesktopNav, MobileTabBar } from "./nav";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/fixtures/new" }));
 
+it("bounds the desktop More panel to the viewport and allows it to scroll", () => {
+  const html = renderToStaticMarkup(<DesktopNav isAdmin />);
+  expect(html).toMatch(/<div class="[^"]*overflow-y-auto[^"]*max-h-\[calc\(100dvh-5\.5rem\)\][^"]*"><div role="group"/);
+});
+
 describe.each([DesktopNav, MobileTabBar])("clubhouse navigation: %p", (Nav) => {
   it("has Home, Matches and More, with member destinations only", () => {
     const html = renderToStaticMarkup(<Nav isAdmin={false} />);
