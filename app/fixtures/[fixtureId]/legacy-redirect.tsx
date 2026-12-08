@@ -12,7 +12,14 @@ export default function LegacyFixturePage({ params }: FixtureParams) {
   return <Suspense><LegacyFixtureRedirect params={params} /></Suspense>;
 }
 
-async function LegacyFixtureRedirect({ params }: FixtureParams) {
+export function LegacyTeamSheetPage({ params }: FixtureParams) {
+  return <Suspense><LegacyFixtureRedirect params={params} publishedOnly /></Suspense>;
+}
+
+async function LegacyFixtureRedirect({
+  params,
+  publishedOnly = false,
+}: FixtureParams & { publishedOnly?: boolean }) {
   await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
@@ -20,6 +27,8 @@ async function LegacyFixtureRedirect({ params }: FixtureParams) {
 
   const { fixtureId } = await params;
   const fixture = await loadMemberFixture(user, fixtureId);
-  if (!fixture) notFound();
+  if (!fixture || (publishedOnly && (fixture.status === "draft" || fixture.status === "cancelled"))) {
+    notFound();
+  }
   return redirect(matchesHref(fixture.date));
 }
