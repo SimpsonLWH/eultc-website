@@ -18,6 +18,7 @@ import {
 import {
   buildMatchweekSelection,
   groupFixturesIntoMatchweeks,
+  isMatchweekPast,
 } from "@/lib/selection/matchweek";
 
 export const metadata: Metadata = {
@@ -131,7 +132,7 @@ async function FixtureTeamSheet({
         currentPlayerId={user.playerId}
         isAdmin={user.role === "admin"}
         focusFixtureId={fixtureId}
-        lastPlayed={matchweek.date.getTime() < now.getTime()}
+        lastPlayed={isMatchweekPast(matchweek, now)}
       />
     </div>
   );

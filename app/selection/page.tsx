@@ -42,12 +42,11 @@ async function SelectionContent() {
   const now = new Date().getTime();
   const recentCutoff = now - 7 * 24 * 60 * 60 * 1000;
   const fixtures = allFixtures.filter((fixture) => {
-    const acceptingResponses =
-      fixture.status === "open" && fixture.availabilityDeadline.getTime() > now;
+    if (fixture.status === "open") {
+      return fixture.availabilityDeadline.getTime() >= recentCutoff;
+    }
     // updatedAt provides the existing closest available definition of when a fixture was closed.
-    const recentlyClosed =
-      fixture.status === "closed" && fixture.updatedAt.getTime() >= recentCutoff;
-    return acceptingResponses || recentlyClosed;
+    return fixture.status === "closed" && fixture.updatedAt.getTime() >= recentCutoff;
   });
   const activePlayerIds = new Set(players.map((player) => player.id));
   // Load all visible fixture answers in one uncached query for current counts.
