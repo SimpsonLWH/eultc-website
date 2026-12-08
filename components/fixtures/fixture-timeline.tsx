@@ -4,6 +4,7 @@ import { londonCalendarDay } from "@/lib/fixtures/datetime";
 import { groupFixturesByDay } from "@/lib/fixtures/group-by-day";
 import { matchesHref } from "@/lib/matchweeks/url";
 import { SQUAD_LABELS, SQUADS } from "@/lib/rankings/squad";
+import { isMatchweekFixture } from "@/lib/selection/matchweek";
 
 import FixtureCard, { type FixtureCardData } from "./fixture-card";
 
@@ -52,12 +53,14 @@ export default function FixtureTimeline({
                       <h4 className="text-sm font-semibold text-club-950">
                         {SQUAD_LABELS[squad]}
                       </h4>
-                      <Link
-                        className="inline-flex min-h-9 items-center rounded-control px-2 text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-club-600"
-                        href={matchesHref(day.key)}
-                      >
-                        View Matches<span className="sr-only"> for {SQUAD_LABELS[squad]} on {dayOfMonth} {month}</span>
-                      </Link>
+                      {fixtures.some(isMatchweekFixture) && (
+                        <Link
+                          className="inline-flex min-h-9 items-center rounded-control px-2 text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-club-600"
+                          href={matchesHref(day.key)}
+                        >
+                          View Matches<span className="sr-only"> for {SQUAD_LABELS[squad]} on {dayOfMonth} {month}</span>
+                        </Link>
+                      )}
                     </div>
                     <ul className="divide-y divide-line">
                       {fixtures.map((fixture) => (
