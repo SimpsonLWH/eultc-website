@@ -9,8 +9,8 @@ import {
   type Matchweek,
   type MatchweekFixture,
   type MatchweekResponse,
+  type SelectionPlayer,
 } from "./matchweek";
-import type { SelectionPlayer } from "./build-selection";
 
 // Factories keep individual tests focused on the matchweek rule under test.
 function makeFixture(
@@ -123,6 +123,40 @@ describe("groupFixturesIntoMatchweeks", () => {
 });
 
 describe("buildMatchweekSelection", () => {
+  it("breaks tied ranks by name then id without mutating the inputs", () => {
+    const matchweek = groupFixturesIntoMatchweeks([makeFixture("male", 1, WEDNESDAY)])[0];
+    const players = [
+      makePlayer(1, { id: "c", name: "Bea" }),
+      makePlayer(1, { id: "b", name: "Ada" }),
+      makePlayer(1, { id: "a", name: "Ada" }),
+    ];
+    const responses = allAvailable(players, matchweek);
+    const input = { matchweek, players, responses };
+    const before = structuredClone(input);
+
+    const selection = buildMatchweekSelection(input);
+
+    expect(selection.result.teams[0].slots.map(({ playerId }) => playerId)).toEqual(["a", "b", "c", null]);
+    expect(input).toEqual(before);
+  });
+
+  it("ignores answers for inactive and unknown players and does not select an unavailable player", () => {
+    const matchweek = groupFixturesIntoMatchweeks([makeFixture("male", 1, WEDNESDAY)])[0];
+    const players = [makePlayer(1, { isActive: false }), makePlayer(2), makePlayer(3)];
+    const responses: MatchweekResponse[] = [
+      available("player-1"),
+      available("unknown"),
+      { ...available("player-2"), status: "unavailable" },
+      available("player-3"),
+    ];
+
+    const selection = buildMatchweekSelection({ matchweek, players, responses });
+
+    expect(selection.result.teams[0].slots.map(({ playerId }) => playerId)).toEqual(["player-3", null, null, null]);
+    expect(selection.respondedPlayerCount).toBe(2);
+    expect(selection.unavailablePlayerCount).toBe(1);
+  });
+
   it("fills two teams strongest-first from eight available players", () => {
     const matchweek = groupFixturesIntoMatchweeks([
       makeFixture("male", 2, WEDNESDAY),

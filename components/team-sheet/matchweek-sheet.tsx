@@ -3,12 +3,12 @@ import Link from "next/link";
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
 import { formatTeamCode } from "@/lib/fixtures/team-label";
-import { SEEDS_PER_TEAM } from "@/lib/selection/build-selection";
-import type {
-  FixtureWithId,
-  Matchweek,
-  MatchweekSelection,
-  MatchweekSelectionTeam,
+import {
+  SEEDS_PER_TEAM,
+  type FixtureWithId,
+  type Matchweek,
+  type MatchweekSelection,
+  type MatchweekSelectionTeam,
 } from "@/lib/selection/matchweek";
 import TeamCard from "./team-card";
 
