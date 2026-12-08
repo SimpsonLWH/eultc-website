@@ -19,7 +19,6 @@ import {
   buildMatchweekSelection,
   groupFixturesIntoMatchweeks,
   isMatchweekPast,
-  matchweekKey,
 } from "@/lib/selection/matchweek";
 
 export const metadata: Metadata = {
@@ -70,9 +69,10 @@ async function FixtureTeamSheet({
     listFixtures("all"),
     listRankings(),
   ]);
+  const storedFixtureId = String(fixture._id);
   const matchweek =
     groupFixturesIntoMatchweeks(fixtures).find(
-      (group) => group.key === matchweekKey(fixture.date, fixture.gender)
+      (group) => group.fixtures.some((item) => String(item._id) === storedFixtureId)
     ) ?? null;
 
   if (!matchweek) {
