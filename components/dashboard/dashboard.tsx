@@ -120,9 +120,9 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
 }
 
 function availabilityLabel(open: boolean, answer: AvailabilityStatus | undefined, ranked: boolean) {
-  if (!open) return "Signup closed";
-  if (!ranked) return "Signup open";
   if (answer === "available") return "Available";
   if (answer === "unavailable") return "Unavailable";
+  if (!open) return "Signup closed";
+  if (!ranked) return "Signup open";
   return "Not answered";
 }

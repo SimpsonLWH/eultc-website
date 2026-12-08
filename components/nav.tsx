@@ -83,7 +83,7 @@ function TabLinks({ activePath, isAdmin, mobile }: TabLinksProps) {
           {mobile ? <MoreIcon className="size-5" /> : null}
           More
         </summary>
-        <div className={`absolute right-0 z-50 grid w-44 gap-0.5 rounded-surface border border-line bg-surface p-1.5 shadow-lg ${mobile ? "bottom-full mb-2" : "top-full mt-2"}`}>
+        <div className={`absolute right-0 z-50 grid w-44 gap-0.5 rounded-surface border border-line bg-surface p-1.5 shadow-lg ${mobile ? "bottom-full mb-2 max-h-[calc(100dvh-max(env(safe-area-inset-bottom),0.75rem)-4.25rem)] overflow-y-auto overscroll-contain" : "top-full mt-2"}`}>
           {links.map(({ href, label }) => (
             <Link
               key={href}
