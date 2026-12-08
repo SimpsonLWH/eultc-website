@@ -72,3 +72,20 @@ it("shows captains a group per squad on the same London date and keeps create an
   expect(html).toContain(`href="/fixtures/${mens._id}/edit"`);
   expect(html).toContain(`href="/fixtures/${fixture._id}/edit"`);
 });
+
+it("does not link a squad group containing only drafts or cancellations", async () => {
+  vi.mocked(listFixtures).mockResolvedValueOnce([
+    mens,
+    { ...fixture, status: "draft" },
+    { ...fixture, _id: new Types.ObjectId(), teamNumber: 2, status: "cancelled" },
+  ]);
+
+  const html = await renderFixtures({ ...member, role: "admin", squad: null, playerId: null });
+
+  expect(html).toContain("W1 vs Aberdeen");
+  expect(html).toContain("W2 vs Aberdeen");
+  expect(html).toContain(`href="/fixtures/${fixture._id}/edit"`);
+  expect(html.match(/href="\/matches\?week=2027-07-01"/g)).toHaveLength(1);
+  expect(html).toContain("for Men’s on");
+  expect(html).not.toContain("for Women’s on 1 Jul");
+});
