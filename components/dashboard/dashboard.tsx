@@ -43,12 +43,16 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
   const responses = rows.length && user.playerId && rank !== undefined
     ? await listPlayerResponses(user.playerId) : [];
   const answers = new Map(responses.map(({ fixtureId, status }) => [String(fixtureId), status]));
+  const visibleRows = rows.slice(0, PREVIEW_LIMIT);
+  const needsAnswer = rank !== undefined && visibleRows.some((fixture) =>
+    isSignupOpen(fixture, now) && !answers.has(String(fixture._id))
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold text-club-950 sm:text-3xl">Home</h1>
-        <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-club-950">Home</h1>
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <div className="flex gap-1.5">
             <dt className="text-muted">Squad</dt>
             <dd className="font-semibold">{user.squad ? SQUAD_LABELS[user.squad] : isAdmin ? "Both squads" : "Not assigned"}</dd>
@@ -70,29 +74,30 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
 
       <Card>
         <section aria-labelledby="home-matchweek">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 id="home-matchweek" className="text-lg font-semibold text-club-950">Next matchweek</h2>
-              {next ? <p className="mt-0.5 text-sm text-muted">{formatLondonDate(next.date)}</p> : null}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <h2 id="home-matchweek" className="text-xs font-semibold uppercase tracking-wide text-club-700">Next matchweek</h2>
+              {next ? <time dateTime={week || undefined} className="block text-2xl/7 font-semibold tracking-tight text-club-950">{formatLondonDate(next.date)}</time> : null}
             </div>
             <Link
               href={matchesHref(week || undefined)}
               className="inline-flex min-h-11 items-center rounded-control squircle bg-club-700 px-4 text-sm font-semibold text-white hover:bg-club-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
             >
-              Open Matches
+              {needsAnswer ? "Set availability" : "Open Matches"}
             </Link>
           </div>
           {rows.length ? (
             <>
               <ul aria-label="Upcoming fixtures" className="mt-3 divide-y divide-line border-t border-line">
-                {rows.slice(0, PREVIEW_LIMIT).map((fixture) => {
+                {visibleRows.map((fixture) => {
                   const status = availabilityLabel(isSignupOpen(fixture, now), answers.get(String(fixture._id)), rank !== undefined);
                   return (
-                    <li key={String(fixture._id)} className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2 py-2.5">
+                    <li key={String(fixture._id)} className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-2 py-2.5">
                       <div className="min-w-0 wrap-anywhere">
                         <p className="text-sm font-semibold text-club-950">{formatFixtureTitle(fixture)}</p>
                         <p className="text-xs leading-5 text-muted">
-                          {formatLondonTime(fixture.date)} · {fixture.homeOrAway === "home" ? "Home" : "Away"} · {fixture.venue}
+                          <time dateTime={fixture.date.toISOString()} className="font-medium tabular-nums">{formatLondonTime(fixture.date)}</time>
+                          {" · "}{fixture.homeOrAway === "home" ? "Home" : "Away"} · {fixture.venue}
                         </p>
                       </div>
                       <Badge className="justify-center text-center" variant={status === "Available" || status === "Signup open" ? "club" : "neutral"}>

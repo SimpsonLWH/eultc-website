@@ -45,6 +45,7 @@ it("looks up a ranked women's player in her own squad on Home", async () => {
   expect(html).toContain("Women");
   expect(html).toContain("W1");
   expect(html).toContain("No upcoming fixtures");
+  expect(html).toContain(">Open Matches</a>");
 });
 
 it("shows the actionable London date, own team first, and a status per eligible fixture", async () => {
@@ -79,6 +80,7 @@ it("shows the actionable London date, own team first, and a status per eligible 
 
     const html = await renderDashboard();
     expect(html.match(/href="\/matches\?week=2026-07-11"/g)).toHaveLength(1);
+    expect(html).toContain(">Set availability</a>");
     expect(html.indexOf("W3 vs Glasgow W3")).toBeLessThan(html.indexOf("W1 vs Heriot-Watt W1"));
     expect(html).toMatch(/W3 vs Glasgow W3[^]*?Not answered[^]*?W1 vs Heriot-Watt W1[^]*?Signup closed[^]*?W2 vs Stirling W2[^]*?Available/);
     for (const text of ["Draft opponent", "Cancelled opponent", "Ineligible opponent", "Later opponent", "Private note"]) {
