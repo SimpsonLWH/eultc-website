@@ -4,10 +4,11 @@ import { connectToDatabase } from "./connection";
 import { PlayerModel } from "./models/player";
 import { listRankingAccounts } from "./rankings";
 import { partitionRankingAccounts } from "@/lib/rankings/ranking";
+import type { Squad } from "@/lib/rankings/squad";
 
 // Return active roster players only; captain accounts stay outside member rankings.
-export async function listRankings() {
-  const accounts = await listRankingAccounts();
+export async function listRankings(squad: Squad = "male") {
+  const accounts = await listRankingAccounts(squad);
   return partitionRankingAccounts(accounts).active;
 }
 

@@ -67,7 +67,7 @@ async function FixtureTeamSheet({
 
   const [fixtures, players] = await Promise.all([
     listFixtures("all"),
-    listRankings(),
+    listRankings(fixture.gender),
   ]);
   const storedFixtureId = String(fixture._id);
   const matchweek =

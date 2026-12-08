@@ -45,10 +45,7 @@ async function TeamSheetContent() {
   await connection();
   const user = await requireUser();
 
-  const [display, players] = await Promise.all([
-    loadDisplayMatchweek(),
-    listRankings(),
-  ]);
+  const display = await loadDisplayMatchweek();
 
   if (!display) {
     return (
@@ -60,9 +57,10 @@ async function TeamSheetContent() {
   }
 
   const { matchweek, lastPlayed } = display;
-  const responses = await listResponsesForFixtures(
-    matchweek.fixtures.map((fixture) => String(fixture._id))
-  );
+  const [players, responses] = await Promise.all([
+    listRankings(matchweek.gender),
+    listResponsesForFixtures(matchweek.fixtures.map((fixture) => String(fixture._id))),
+  ]);
   const selection = buildMatchweekSelection({
     matchweek,
     players: players.map((player) => ({

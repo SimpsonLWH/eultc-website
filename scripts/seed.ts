@@ -9,11 +9,14 @@ import { AvailabilityResponseModel } from "../lib/db/models/availability-respons
 import { FixtureModel } from "../lib/db/models/fixture";
 import type { TeamGender } from "../lib/db/models/fixture";
 import { PlayerModel } from "../lib/db/models/player";
+import { migratePlayerSquads } from "../lib/db/player-squad-migration";
+import { listRankingAccounts, saveRankingPositions } from "../lib/db/rankings";
 import { TeamSelectionModel } from "../lib/db/models/team-selection";
 import { UserRoleModel } from "../lib/db/models/user-role";
 import { MembershipEntryModel } from "../lib/db/models/membership-entry";
 import { RegistrationInviteModel } from "../lib/db/models/registration-invite";
 import { getDevLoginPassword } from "../lib/auth/dev-login";
+import { buildPositionUpdates, partitionRankingAccounts } from "../lib/rankings/ranking";
 import {
   addPaidMembers,
   getActiveInvite,
@@ -93,7 +96,6 @@ function at(daysFromNow: number, hour: number) {
   return date;
 }
 
-// Preserve the old sample match counts while expanding each team into its own fixture row.
 const FIXTURE_GROUPS = [
   {
     opponent: "University of Stirling",
@@ -104,7 +106,6 @@ const FIXTURE_GROUPS = [
     status: "closed",
     teams: [
       { gender: "male", teamNumber: 1 },
-      { gender: "female", teamNumber: 1 },
     ],
   },
   {
@@ -117,8 +118,6 @@ const FIXTURE_GROUPS = [
     teams: [
       { gender: "male", teamNumber: 1 },
       { gender: "male", teamNumber: 2 },
-      { gender: "female", teamNumber: 1 },
-      { gender: "female", teamNumber: 2 },
     ],
   },
   {
@@ -130,7 +129,6 @@ const FIXTURE_GROUPS = [
     status: "open",
     teams: [
       { gender: "male", teamNumber: 1 },
-      { gender: "female", teamNumber: 1 },
       { gender: "male", teamNumber: 2 },
     ],
   },
@@ -198,6 +196,7 @@ async function main() {
   }
 
   try {
+    await migratePlayerSquads();
     await Promise.all([
       PlayerModel.syncIndexes(),
       UserRoleModel.syncIndexes(),
@@ -214,20 +213,21 @@ async function main() {
     const players = PLAYER_NAMES.map((name, index) => ({
       name,
       email: emailFor(name),
+      squad: "male" as const,
       rankingPosition: index + 1,
       isActive: true,
     }));
 
     // Move existing ranks out of the way before resetting them. Without this,
-    // a bulk upsert can collide with the unique rankingPosition index after a
+    // a bulk upsert can collide with ranks in the men's squad after a
     // captain has reordered the list in T09.
-    const highestRankedPlayer = await PlayerModel.findOne()
+    const highestRankedPlayer = await PlayerModel.findOne({ squad: "male" })
       .sort({ rankingPosition: -1 })
       .select({ rankingPosition: 1 })
       .lean();
     const rankingOffset =
       (highestRankedPlayer?.rankingPosition ?? 0) + players.length + ADMINS.length + 1;
-    await PlayerModel.updateMany({}, { $inc: { rankingPosition: rankingOffset } });
+    await PlayerModel.updateMany({ squad: "male" }, { $inc: { rankingPosition: rankingOffset } });
 
     await PlayerModel.bulkWrite(
       players.map((player) => ({
@@ -249,6 +249,7 @@ async function main() {
             $set: {
               name: admin.name,
               email: admin.email,
+              squad: "male",
               rankingPosition: players.length + index + 1,
               isActive: false,
             },
@@ -274,6 +275,9 @@ async function main() {
         },
       })),
     ]);
+
+    const seededSquad = partitionRankingAccounts(await listRankingAccounts("male"));
+    await saveRankingPositions(["male"], buildPositionUpdates(seededSquad));
 
     await addPaidMembers(
       players.map((player) => player.email),

@@ -1,5 +1,5 @@
 import type { RankingAccount } from "@/lib/rankings/ranking";
-import { PlayerStatusButton } from "./player-actions";
+import { PlayerStatusButton, ReassignSquadButton } from "./player-actions";
 
 type InactivePlayersProps = {
   players: RankingAccount[];
@@ -26,11 +26,14 @@ export default function InactivePlayers({ players }: InactivePlayersProps) {
             <p className="truncate font-semibold text-slate-800">{player.name}</p>
             <p className="truncate text-xs text-slate-500">{player.email}</p>
           </div>
-          <PlayerStatusButton
-            isActive={false}
-            playerId={player.id}
-            playerName={player.name}
-          />
+          <div className="flex flex-wrap gap-2">
+            <PlayerStatusButton
+              isActive={false}
+              playerId={player.id}
+              playerName={player.name}
+            />
+            <ReassignSquadButton playerId={player.id} playerName={player.name} squad={player.squad} />
+          </div>
         </li>
       ))}
     </ul>

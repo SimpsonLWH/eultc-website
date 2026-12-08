@@ -1,7 +1,10 @@
+import { isSquad, type Squad } from "./squad";
+
 export type AddPlayerValues = {
   name: string;
   email: string;
   position: string;
+  squad: string;
 };
 
 export type AddPlayerErrors = Partial<Record<keyof AddPlayerValues, string>>;
@@ -10,6 +13,7 @@ export type AddPlayerInput = {
   name: string;
   email: string;
   position: number | null;
+  squad: Squad;
 };
 
 export type AddPlayerValidation =
@@ -20,6 +24,7 @@ export const emptyAddPlayerValues: AddPlayerValues = {
   name: "",
   email: "",
   position: "",
+  squad: "",
 };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,6 +41,7 @@ export function addPlayerValuesFromFormData(
     name: readText(formData, "name"),
     email: readText(formData, "email"),
     position: readText(formData, "position"),
+    squad: readText(formData, "squad"),
   };
 }
 
@@ -54,6 +60,9 @@ export function validateAddPlayer(
   if (!emailPattern.test(email)) {
     errors.email = "Enter a valid email address.";
   }
+  if (!isSquad(values.squad)) {
+    errors.squad = "Choose a squad.";
+  }
 
   let position: number | null = null;
   if (positionValue) {
@@ -71,12 +80,12 @@ export function validateAddPlayer(
     }
   }
 
-  if (Object.keys(errors).length > 0) {
+  if (!isSquad(values.squad) || Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
 
   return {
     ok: true,
-    value: { name, email, position },
+    value: { name, email, position, squad: values.squad },
   };
 }

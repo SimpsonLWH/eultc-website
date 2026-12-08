@@ -5,13 +5,14 @@ import type {
   RankingAccount,
   RankingPositionUpdate,
 } from "@/lib/rankings/ranking";
+import type { Squad } from "@/lib/rankings/squad";
 
 // Resolve every roster row with its captain-account status in one consistent read.
-export async function listRankingAccounts(): Promise<RankingAccount[]> {
+export async function listRankingAccounts(squad?: Squad): Promise<RankingAccount[]> {
   await connectToDatabase();
 
   const [players, adminRoles] = await Promise.all([
-    PlayerModel.find().sort({ rankingPosition: 1 }).lean(),
+    PlayerModel.find(squad ? { squad } : {}).sort({ rankingPosition: 1 }).lean(),
     UserRoleModel.find({ role: "admin" }).select({ email: 1 }).lean(),
   ]);
   const adminEmails = new Set(
@@ -22,6 +23,7 @@ export async function listRankingAccounts(): Promise<RankingAccount[]> {
     id: String(player._id),
     name: player.name,
     email: player.email,
+    squad: player.squad,
     rankingPosition: player.rankingPosition,
     isActive: player.isActive,
     isAdmin: adminEmails.has(player.email.trim().toLowerCase()),
@@ -32,6 +34,7 @@ export async function listRankingAccounts(): Promise<RankingAccount[]> {
 export async function createRankingPlayer(input: {
   name: string;
   email: string;
+  squad: Squad;
   rankingPosition: number;
   isActive: boolean;
 }) {
@@ -62,12 +65,14 @@ export async function ensurePlayerRole(email: string) {
  * roster, applies one change, and writes the complete resulting order.
  */
 export async function saveRankingPositions(
+  squads: Squad[],
   updates: RankingPositionUpdate[]
 ): Promise<void> {
   await connectToDatabase();
 
+  const scope = { squad: { $in: squads } };
   const existingPlayers = await PlayerModel.find(
-    {},
+    scope,
     { _id: 1, rankingPosition: 1 }
   ).lean();
 
@@ -76,8 +81,8 @@ export async function saveRankingPositions(
   }
 
   const existingIds = new Set(existingPlayers.map((player) => String(player._id)));
-  if (updates.some((update) => !existingIds.has(update.id))) {
-    throw new Error("Ranking save contains an unknown player.");
+  if (updates.some((update) => !existingIds.delete(update.id) || !squads.includes(update.squad))) {
+    throw new Error("Ranking save contains an invalid player or squad.");
   }
 
   if (updates.length === 0) {
@@ -90,40 +95,26 @@ export async function saveRankingPositions(
     0
   );
   const offset = maxPosition + updates.length + 1;
-  await PlayerModel.updateMany({}, { $inc: { rankingPosition: offset } });
+  await PlayerModel.updateMany(scope, { $inc: { rankingPosition: offset } });
 
-  try {
-    await PlayerModel.bulkWrite(
-      updates.map((update) => ({
-        updateOne: {
-          filter: { _id: update.id },
-          update: {
-            $set: {
-              rankingPosition: update.rankingPosition,
-              isActive: update.isActive,
-            },
-          },
+  const writes = updates.map((update) => ({
+    updateOne: {
+      filter: { _id: update.id },
+      update: {
+        $set: {
+          squad: update.squad,
+          rankingPosition: update.rankingPosition,
+          isActive: update.isActive,
         },
-      })),
-      { ordered: true }
-    );
+      },
+    },
+  }));
+  try {
+    await PlayerModel.bulkWrite(writes, { ordered: true });
   } catch (error) {
     // A single retry repairs a transient write failure after the temporary shift.
     try {
-      await PlayerModel.bulkWrite(
-        updates.map((update) => ({
-          updateOne: {
-            filter: { _id: update.id },
-            update: {
-              $set: {
-                rankingPosition: update.rankingPosition,
-                isActive: update.isActive,
-              },
-            },
-          },
-        })),
-        { ordered: true }
-      );
+      await PlayerModel.bulkWrite(writes, { ordered: true });
     } catch {
       throw error;
     }
