@@ -1,11 +1,12 @@
 import Link from "next/link";
 
 import Badge from "@/components/ui/badge";
-import Card from "@/components/ui/card";
-import ImageFrame from "@/components/ui/image-frame";
 import type { FixtureStatus, HomeOrAway } from "@/lib/db/models/fixture";
-import { formatLondonDateTime } from "@/lib/fixtures/datetime";
-import { formatTeamLabel } from "@/lib/fixtures/team-label";
+import {
+  formatLondonDateTime,
+  formatLondonTime,
+} from "@/lib/fixtures/datetime";
+import { formatTeamCode } from "@/lib/fixtures/team-label";
 
 import FixtureStatusBadge from "./fixture-status-badge";
 
@@ -26,51 +27,62 @@ type FixtureCardProps = {
   showEditLink?: boolean;
 };
 
-const linkClasses =
-  "text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600";
 
+// One fixture row in a day's list. The whole row opens the fixture; the
+// captain's edit link sits above that stretched link.
 export default function FixtureCard({
   fixture,
   showEditLink = false,
 }: FixtureCardProps) {
-  const teamLabel = formatTeamLabel(fixture.gender, fixture.teamNumber);
-
   return (
-    <Card className="flex flex-col">
-      <ImageFrame ratio="16/9" className="mb-4" />
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase text-muted">
-            {formatLondonDateTime(fixture.date)}
-          </p>
-          <h3 className="mt-1 text-base font-semibold text-club-950">
-            {fixture.opponent}
-          </h3>
-          <p className="mt-1 text-sm text-muted">{fixture.venue}</p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <Badge variant={fixture.homeOrAway === "home" ? "club" : "neutral"}>
-            {fixture.homeOrAway === "home" ? "Home" : "Away"}
-          </Badge>
-          <FixtureStatusBadge status={fixture.status} />
-        </div>
-      </div>
-
-      <p className="mt-4 flex-1 text-sm leading-6 text-muted">
-        {teamLabel} · Signup closes{" "}
-        {formatLondonDateTime(fixture.availabilityDeadline)}
+    <article className="relative grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3.5 transition-colors focus-within:bg-surface-muted hover:bg-surface-muted sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 sm:px-5">
+      <p className="pt-px text-sm font-semibold text-club-950 tabular-nums sm:pt-0">
+        {formatLondonTime(fixture.date)}
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-4">
-        <Link className={linkClasses} href={`/fixtures/${fixture.id}`}>
-          View fixture
-        </Link>
+      <div className="min-w-0">
+        <h4 className="text-base font-semibold text-club-950 lg:truncate">
+          <Link
+            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-club-600"
+            href={`/fixtures/${fixture.id}`}
+          >
+            <span className="text-club-700">
+              {formatTeamCode(fixture.gender, fixture.teamNumber)}
+            </span>{" "}
+            vs {fixture.opponent}
+          </Link>
+        </h4>
+        <p className="mt-0.5 text-sm text-muted lg:flex lg:gap-1">
+          <span className="block truncate">{fixture.venue}</span>
+          <span aria-hidden="true" className="hidden lg:inline">
+            ·
+          </span>
+          <span className="block lg:shrink-0">
+            Signup closes {formatLondonDateTime(fixture.availabilityDeadline)}
+          </span>
+        </p>
+      </div>
+
+      <div className="col-start-2 flex items-center gap-2 sm:col-start-auto">
+        <Badge
+          className="w-14 justify-center"
+          variant={fixture.homeOrAway === "home" ? "club" : "neutral"}
+        >
+          {fixture.homeOrAway === "home" ? "Home" : "Away"}
+        </Badge>
+        <FixtureStatusBadge
+          className="w-20 justify-center"
+          status={fixture.status}
+        />
         {showEditLink ? (
-          <Link className={linkClasses} href={`/fixtures/${fixture.id}/edit`}>
+          <Link
+            className="relative z-10 ml-auto w-10 text-right text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600 sm:ml-2"
+            href={`/fixtures/${fixture.id}/edit`}
+          >
             Edit
           </Link>
         ) : null}
       </div>
-    </Card>
+    </article>
   );
 }
