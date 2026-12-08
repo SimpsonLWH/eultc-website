@@ -62,6 +62,7 @@ describe("MatchweekSheet", () => {
     expect(html).toMatch(/ring-2 ring-club-600[^>]*>[\s\S]*?Preview Opponent[\s\S]*?Player 1/);
     expect(html).toMatch(/Second Opponent[\s\S]*?Player 2/);
     expect(html.match(/Second Opponent/g)).toHaveLength(1);
+    expect(html).not.toContain("Wed 4 Nov");
   });
 
   it("shows a responded-player summary and four reserve slots", () => {
@@ -69,6 +70,7 @@ describe("MatchweekSheet", () => {
       <MatchweekSheet
         currentPlayerId={null}
         isAdmin
+        showSelectionAction
         matchweek={{
           key: "2026-11-04|male",
           gender: "male",
@@ -104,6 +106,8 @@ describe("MatchweekSheet", () => {
 
     expect(html).toContain("8 players responded");
     expect(html).toContain("8 available");
+    expect(html).toContain('href="/selection"');
+    expect(html).toContain("Open Selection");
     expect(html).toContain("Reserves");
     expect(html).toContain("Reserve 1");
     expect(html).toContain("Player 5");

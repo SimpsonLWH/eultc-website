@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
-import { formatLondonDate } from "@/lib/fixtures/datetime";
 import { formatTeamLabel } from "@/lib/fixtures/team-label";
 import { SEEDS_PER_TEAM } from "@/lib/selection/build-selection";
 import type {
@@ -26,6 +25,7 @@ type MatchweekSheetProps = {
   isAdmin: boolean;
   focusFixtureId?: string | null;
   lastPlayed?: boolean;
+  showSelectionAction?: boolean;
 };
 
 // The live sheet for one matchweek: date, signup counts and one team per fixture.
@@ -37,6 +37,7 @@ export default function MatchweekSheet({
   isAdmin,
   focusFixtureId = null,
   lastPlayed = false,
+  showSelectionAction = false,
 }: MatchweekSheetProps) {
   const {
     result,
@@ -59,6 +60,7 @@ export default function MatchweekSheet({
   const incompleteTeams = result.teams.filter(
     (team) => team.slots.some((slot) => slot.playerId === null)
   );
+  const showIncompleteSummary = incompleteTeams.length > 0 && respondedPlayerCount > 0;
   const incompleteTeamMessages = incompleteTeams.flatMap((team) => {
     const fixture = fixturesById.get(team.fixtureId);
     if (!fixture) {
@@ -82,9 +84,6 @@ export default function MatchweekSheet({
             </p>
             {lastPlayed ? <Badge>Last played</Badge> : null}
           </div>
-          <h1 className="mt-2 text-2xl font-semibold text-club-950 sm:text-3xl">
-            {formatLondonDate(matchweek.date)}
-          </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             {teamLabels}
           </p>
@@ -100,21 +99,22 @@ export default function MatchweekSheet({
         ) : null}
       </header>
 
-      {isAdmin && incompleteTeams.length > 0 && respondedPlayerCount > 0 ? (
-        <div
-          role="status"
-          className="rounded-surface squircle border border-club-300 bg-club-100 p-4"
-        >
-          <p className="text-sm font-semibold text-club-950">
-            {incompleteTeamMessages.join(" · ")}{" "}
-            · {availablePlayerCount} available for {capacity} team slots
-          </p>
-          <Link
-            href="/selection"
-            className="mt-2 inline-block text-sm font-semibold text-club-700 underline-offset-4 hover:underline"
-          >
-            Open response tracker
-          </Link>
+      {isAdmin && (showIncompleteSummary || showSelectionAction) ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-surface squircle border border-club-300 bg-club-100 p-4">
+          {showIncompleteSummary ? (
+            <p role="status" className="text-sm font-semibold text-club-950">
+              {incompleteTeamMessages.join(" · ")}{" "}
+              · {availablePlayerCount} available for {capacity} team slots
+            </p>
+          ) : null}
+          {showSelectionAction ? (
+            <Link
+              href="/selection"
+              className="inline-flex min-h-10 items-center text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
+            >
+              Open Selection
+            </Link>
+          ) : null}
         </div>
       ) : null}
 
