@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { notFound, redirect } from "next/navigation";
 
 import EmptyState from "@/components/team-sheet/empty-state";
-import MatchweekSheet, {
-  type PlayerDirectory,
-} from "@/components/team-sheet/matchweek-sheet";
-import { requireUser } from "@/lib/auth";
-import {
-  listRankings,
-  listResponsesForFixtures,
-} from "@/lib/db";
-import {
-  buildMatchweekSelection,
-} from "@/lib/selection/matchweek";
+import MatchweekSheet from "@/components/team-sheet/matchweek-sheet";
+import { getCurrentUser } from "@/lib/auth";
 import { loadDisplayMatchweek } from "@/lib/team-sheet/load";
 
 export const metadata: Metadata = {
@@ -26,7 +18,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 // Team sheets stay inside the club: sign-in is required before the page renders.
-export default function TeamSheetPage() {
+export default function TeamSheetPage({ searchParams }: PageProps<"/team-sheet">) {
   return (
     <Suspense
       fallback={
@@ -36,18 +28,28 @@ export default function TeamSheetPage() {
         />
       }
     >
-      <TeamSheetContent />
+      <TeamSheetContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function TeamSheetContent() {
+async function TeamSheetContent({ searchParams }: Pick<PageProps<"/team-sheet">, "searchParams">) {
   await connection();
-  const user = await requireUser();
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/sign-in");
+  }
+  if (user.role !== "admin" && !user.playerId) {
+    redirect("/auth/not-listed");
+  }
 
-  const display = await loadDisplayMatchweek();
+  const { week } = await searchParams;
+  const sheets = await loadDisplayMatchweek(user, week);
 
-  if (!display) {
+  if (!sheets) {
+    if (week !== undefined) {
+      notFound();
+    }
     return (
       <EmptyState
         title="No matchweeks yet"
@@ -56,40 +58,19 @@ async function TeamSheetContent() {
     );
   }
 
-  const { matchweek, lastPlayed } = display;
-  const [players, responses] = await Promise.all([
-    listRankings(matchweek.gender),
-    listResponsesForFixtures(matchweek.fixtures.map((fixture) => String(fixture._id))),
-  ]);
-  const selection = buildMatchweekSelection({
-    matchweek,
-    players: players.map((player) => ({
-      id: player.id,
-      name: player.name,
-      rankingPosition: player.rankingPosition,
-      isActive: player.isActive,
-    })),
-    responses: responses.map((response) => ({
-      playerId: String(response.playerId),
-      fixtureId: String(response.fixtureId),
-      status: response.status,
-    })),
-  });
-  const playersById: PlayerDirectory = new Map(
-    players.map((player) => [
-      player.id,
-      { name: player.name, rankingPosition: player.rankingPosition },
-    ])
-  );
-
   return (
-    <MatchweekSheet
-      matchweek={matchweek}
-      selection={selection}
-      playersById={playersById}
-      currentPlayerId={user.playerId}
-      isAdmin={user.role === "admin"}
-      lastPlayed={lastPlayed}
-    />
+    <div className="space-y-7">
+      {sheets.map(({ matchweek, selection, playersById, lastPlayed }) => (
+        <MatchweekSheet
+          key={matchweek.key}
+          matchweek={matchweek}
+          selection={selection}
+          playersById={playersById}
+          currentPlayerId={user.playerId}
+          isAdmin={user.role === "admin"}
+          lastPlayed={lastPlayed}
+        />
+      ))}
+    </div>
   );
 }

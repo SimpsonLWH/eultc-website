@@ -41,7 +41,7 @@ async function RankingsContent({ searchParams }: Pick<PageProps<"/rankings">, "s
   }
 
   const { squad: requestedSquad } = await searchParams;
-  const squad = isSquad(requestedSquad) ? requestedSquad : (user.squad ?? "male");
+  const squad = canEdit && isSquad(requestedSquad) ? requestedSquad : (user.squad ?? "male");
   const accounts = await listRankingAccounts(squad);
   const { active, inactive } = partitionRankingAccounts(accounts);
 
@@ -62,7 +62,7 @@ async function RankingsContent({ searchParams }: Pick<PageProps<"/rankings">, "s
         {canEdit ? <Badge variant="club">Captain view</Badge> : null}
       </header>
 
-      <nav aria-label="Ranking squads" className="flex flex-wrap gap-2">
+      {canEdit ? <nav aria-label="Ranking squads" className="flex flex-wrap gap-2">
         {SQUADS.map((option) => (
           <Link
             key={option}
@@ -77,7 +77,7 @@ async function RankingsContent({ searchParams }: Pick<PageProps<"/rankings">, "s
             {SQUAD_LABELS[option]}
           </Link>
         ))}
-      </nav>
+      </nav> : null}
 
       <Card>
         <div className="flex flex-wrap items-end justify-between gap-3">

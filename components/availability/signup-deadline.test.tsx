@@ -22,7 +22,7 @@ vi.mock("@/app/availability/actions", () => ({
 }));
 vi.mock("@/lib/db", () => ({
   listFixtures: vi.fn(),
-  getActivePlayerById: async () => ({ rankingPosition: 1 }),
+  getActivePlayerById: async () => ({ rankingPosition: 1, squad: "male" }),
   listPlayerResponses: async () => [],
   listRankings: async () => [],
   listResponsesForFixtures: async () => [],

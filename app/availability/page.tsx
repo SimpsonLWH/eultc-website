@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 
 import FixtureResponseCard from "@/components/availability/fixture-response-card";
 import { requireUser } from "@/lib/auth";
-import { getActivePlayerById, listFixtures, listPlayerResponses } from "@/lib/db";
+import { getActivePlayerById, listPlayerResponses } from "@/lib/db";
 import { eligibleTeams } from "@/lib/availability/eligibility";
+import { loadMemberFixtures } from "@/lib/matchweeks/load";
 
 // Session-gated route: opt out of instant-navigation validation (Next 16,
 // Cache Components). The skeleton still streams, but the branch on the
@@ -36,11 +37,11 @@ async function AvailabilityContent() {
     redirect("/auth/not-listed");
   }
 
+  const now = new Date();
   const [fixtures, responses] = await Promise.all([
-    listFixtures("all"),
+    loadMemberFixtures({ role: "player", squad: player.squad }, "all", now),
     listPlayerResponses(playerId),
   ]);
-  const now = new Date();
   const responsesByFixture = new Map(
     responses.map((response) => [String(response.fixtureId), response])
   );

@@ -8,7 +8,7 @@ import { getFixtureById, listFixtures } from "@/lib/db";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/auth", () => {
-  const user = { role: "player", playerId: "player-1" };
+  const user = { role: "player", playerId: "player-1", squad: "male" };
   return {
     getCurrentUser: async () => user,
     requireUser: async () => user,

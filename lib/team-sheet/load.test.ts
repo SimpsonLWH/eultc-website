@@ -1,11 +1,12 @@
 import { Types } from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { listFixtures, listResponsesForFixtures } from "@/lib/db";
+import { listFixtures, listRankings, listResponsesForFixtures } from "@/lib/db";
 import { loadDisplayMatchweek } from "./load";
 
 vi.mock("@/lib/db", () => ({
   listFixtures: vi.fn(),
+  listRankings: vi.fn(),
   listResponsesForFixtures: vi.fn(),
 }));
 
@@ -41,12 +42,23 @@ const lateResponse = {
   createdAt: early,
   updatedAt: early,
 } as const;
+const captain = { role: "admin", squad: null } as const;
+const malePlayerId = new Types.ObjectId();
 
 describe("loadDisplayMatchweek", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-24T22:00:00.000Z"));
     vi.mocked(listFixtures).mockResolvedValue([fixture, lateFixture]);
+    vi.mocked(listRankings).mockImplementation(async (squad = "male") => [{
+      id: String(squad === "female" ? lateResponse.playerId : malePlayerId),
+      name: "Preview Player",
+      email: "preview@example.test",
+      rankingPosition: 1,
+      isAdmin: false,
+      isActive: true,
+      squad,
+    }]);
     vi.mocked(listResponsesForFixtures).mockImplementation(async (ids) =>
       ids.includes(String(lateFixture._id)) ? [lateResponse] : []
     );
@@ -55,9 +67,10 @@ describe("loadDisplayMatchweek", () => {
   afterEach(() => vi.useRealTimers());
 
   it("prefers the group with responses on the same London date even across UTC midnight", async () => {
-    const display = await loadDisplayMatchweek();
+    const display = await loadDisplayMatchweek(captain);
 
-    expect(display?.matchweek.key).toBe("2026-10-25|female");
+    expect(display?.[0].matchweek.key).toBe("2026-10-25|female");
+    expect(display?.[1].matchweek.key).toBe("2026-10-25|male");
   });
 
   it("does not label a matchweek as played before its last kickoff", async () => {
@@ -67,7 +80,7 @@ describe("loadDisplayMatchweek", () => {
       { ...lateFixture, gender: "male", teamNumber: 2 },
     ]);
 
-    expect((await loadDisplayMatchweek())?.lastPlayed).toBe(false);
+    expect((await loadDisplayMatchweek(captain))?.[0].lastPlayed).toBe(false);
   });
 
   it.each([
@@ -84,7 +97,7 @@ describe("loadDisplayMatchweek", () => {
     const responses = withResponses
       ? [
           lateResponse,
-          { ...lateResponse, _id: new Types.ObjectId(), fixtureId: eveningFixture._id },
+          { ...lateResponse, _id: new Types.ObjectId(), fixtureId: eveningFixture._id, playerId: malePlayerId },
         ]
       : [];
     vi.mocked(listResponsesForFixtures).mockImplementation(async (ids) =>
@@ -96,6 +109,18 @@ describe("loadDisplayMatchweek", () => {
       eveningFixture,
     ]);
 
-    expect((await loadDisplayMatchweek())?.matchweek.key).toBe("2026-10-25|female");
+    expect((await loadDisplayMatchweek(captain))?.[0].matchweek.key).toBe("2026-10-25|female");
+  });
+
+  it("returns only the viewer's group and ignores historical cross-squad responses", async () => {
+    vi.mocked(listResponsesForFixtures).mockResolvedValue([
+      { ...lateResponse, fixtureId: fixture._id },
+    ]);
+
+    const sheets = await loadDisplayMatchweek({ role: "player", squad: "male" });
+
+    expect(sheets?.map((sheet) => sheet.matchweek.gender)).toEqual(["male"]);
+    expect(sheets?.[0].selection.respondedPlayerCount).toBe(0);
+    expect(listResponsesForFixtures).toHaveBeenLastCalledWith([String(fixture._id)]);
   });
 });

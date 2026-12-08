@@ -21,15 +21,6 @@ export async function upsertAvailability(input: {
   ).lean();
 }
 
-// Invalid ids return an empty list instead of reaching Mongoose's cast-error path.
-export async function listResponsesForFixture(fixtureId: string) {
-  await connectToDatabase();
-  if (!mongoose.isValidObjectId(fixtureId)) {
-    return [];
-  }
-  return AvailabilityResponseModel.find({ fixtureId }).sort({ updatedAt: 1 }).lean();
-}
-
 // Fetch responses for every fixture in a matchweek in one query.
 export async function listResponsesForFixtures(fixtureIds: string[]) {
   await connectToDatabase();
