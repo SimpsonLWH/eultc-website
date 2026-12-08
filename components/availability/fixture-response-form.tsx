@@ -11,7 +11,6 @@ import {
 
 type FixtureResponseFormProps = {
   fixtureId: string;
-  eligible: boolean;
   savedStatus: AvailabilityStatus | null;
   savedNote: string;
 };
@@ -19,7 +18,6 @@ type FixtureResponseFormProps = {
 // Use pressed buttons for one-tap answers while keeping form status accessible by keyboard.
 export default function FixtureResponseForm({
   fixtureId,
-  eligible,
   savedStatus,
   savedNote,
 }: FixtureResponseFormProps) {
@@ -33,12 +31,6 @@ export default function FixtureResponseForm({
     <form action={formAction} className="mt-5 space-y-4">
       <input type="hidden" name="fixtureId" value={fixtureId} />
       <p className="text-sm leading-6 text-muted">Your answer is for this specific fixture team.</p>
-      {!eligible ? (
-        <p className="text-sm font-medium text-muted" role="note">
-          This fixture is for a lower-ranked team than your ranking allows.
-        </p>
-      ) : null}
-
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-ink">Can you play?</legend>
         <div className="grid grid-cols-2 gap-3">
@@ -47,7 +39,7 @@ export default function FixtureResponseForm({
               key={answer}
               aria-pressed={currentStatus === answer}
               className="w-full capitalize"
-              disabled={pending || !eligible}
+              disabled={pending}
               name="status"
               type="submit"
               value={answer}
@@ -68,7 +60,6 @@ export default function FixtureResponseForm({
           name="note"
           placeholder="Add a short note for the captains"
           defaultValue={savedNote}
-          disabled={!eligible}
         />
       </label>
 

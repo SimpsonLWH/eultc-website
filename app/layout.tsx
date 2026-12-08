@@ -29,12 +29,14 @@ export const metadata: Metadata = {
 // Signed-in users get matchweek tabs; visitors get the public club story.
 async function SessionDesktopNav() {
   await connection();
-  return (await getCurrentUser()) ? <DesktopNav /> : <PublicNav />;
+  const user = await getCurrentUser();
+  return user ? <DesktopNav isAdmin={user.role === "admin"} /> : <PublicNav />;
 }
 
 async function SessionMobileTabBar() {
   await connection();
-  return (await getCurrentUser()) ? <MobileTabBar /> : null;
+  const user = await getCurrentUser();
+  return user ? <MobileTabBar isAdmin={user.role === "admin"} /> : null;
 }
 
 // Share the club shell while streaming session checks behind independent fallbacks.

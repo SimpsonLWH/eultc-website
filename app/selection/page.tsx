@@ -19,7 +19,7 @@ export default async function SelectionPage() {
   await connection();
   const user = await getCurrentUser();
   if (user && user.role !== "admin") {
-    redirect("/team-sheet");
+    redirect("/matches");
   }
   const admin = await requireAdmin();
 
