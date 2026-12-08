@@ -5,7 +5,7 @@ import { connection } from "next/server";
 
 import FixtureTimeline from "@/components/fixtures/fixture-timeline";
 import { getCurrentUser } from "@/lib/auth";
-import { listFixtures } from "@/lib/db";
+import { loadMemberFixtures } from "@/lib/matchweeks/load";
 
 // Session-gated route: opt out of instant-navigation validation (Next 16,
 // Cache Components). The skeleton still streams, but the branch on the
@@ -29,11 +29,12 @@ async function FixturesContent() {
     // The fixture list is member-only; visitors get the club landing page.
     redirect("/sign-in");
   }
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user.role === "admin";
 
+  const now = new Date();
   const [upcoming, past] = await Promise.all([
-    listFixtures("upcoming", { includeDrafts: isAdmin }),
-    listFixtures("past", { includeDrafts: isAdmin }),
+    loadMemberFixtures(user, "upcoming", now),
+    loadMemberFixtures(user, "past", now),
   ]);
 
   return (
@@ -80,7 +81,7 @@ async function FixturesContent() {
 type FixtureSectionProps = {
   title: string;
   emptyText: string;
-  fixtures: Awaited<ReturnType<typeof listFixtures>>;
+  fixtures: Awaited<ReturnType<typeof loadMemberFixtures>>;
   showEditLink: boolean;
 };
 

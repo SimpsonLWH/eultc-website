@@ -1,62 +1,58 @@
-import { listFixtures, listResponsesForFixtures } from "@/lib/db";
-import { formatLondonDateInput } from "@/lib/fixtures/datetime";
+import { loadFixtureSelectionData, loadMemberMatchweek } from "@/lib/matchweeks/load";
+import type { MatchweekViewer } from "@/lib/matchweeks/query";
 import {
-  groupFixturesIntoMatchweeks,
+  buildMatchweekSelection,
   isMatchweekPast,
-  resolveDisplayMatchweek,
   type FixtureWithId,
   type Matchweek,
 } from "@/lib/selection/matchweek";
 
-export type DisplayMatchweek = {
-  matchweek: Matchweek<FixtureWithId>;
-  lastPlayed: boolean;
-};
+type SelectionData = Awaited<ReturnType<typeof loadFixtureSelectionData>>;
 
-/**
- * The matchweek the live sheet shows: the next upcoming one, falling back to
- * the most recent past one. When several matchweeks share the resolved date
- * (for example men's and women's fixtures the same day), prefer a group
- * with responses, using kickoff order when response presence is tied.
- */
-export async function loadDisplayMatchweek(): Promise<DisplayMatchweek | null> {
-  const fixtures = await listFixtures("all");
-  const now = new Date();
-  const matchweeks = groupFixturesIntoMatchweeks(fixtures);
-  const resolved = resolveDisplayMatchweek(matchweeks, now);
-  if (!resolved) {
-    return null;
-  }
-
-  const date = formatLondonDateInput(resolved.date);
-  const lastPlayed = isMatchweekPast(resolved, now);
-  const sameDateAlternatives = matchweeks.filter(
-    (group) =>
-      group !== resolved &&
-      formatLondonDateInput(group.date) === date &&
-      isMatchweekPast(group, now) === lastPlayed
+export async function loadMatchweekSheet(
+  matchweek: Matchweek<FixtureWithId>,
+  now: Date,
+  data?: SelectionData
+) {
+  const source = data ?? await loadFixtureSelectionData(matchweek.fixtures);
+  const players = source.rankingsFor(matchweek.gender);
+  const responses = matchweek.fixtures.flatMap((fixture) =>
+    source.responsesFor(String(fixture._id))
   );
-  const preferred =
-    sameDateAlternatives.length > 0
-      ? ((await firstWithResponses([resolved, ...sameDateAlternatives])) ?? resolved)
-      : resolved;
 
   return {
-    matchweek: preferred,
-    lastPlayed,
+    matchweek,
+    lastPlayed: isMatchweekPast(matchweek, now),
+    selection: buildMatchweekSelection({
+      matchweek,
+      players,
+      responses: responses.map((response) => ({
+        playerId: String(response.playerId),
+        fixtureId: String(response.fixtureId),
+        status: response.status,
+      })),
+    }),
+    playersById: new Map(players.map(({ id, name, rankingPosition }) => [
+      id, { name, rankingPosition },
+    ])),
+    hasResponses: responses.length > 0,
   };
 }
 
-async function firstWithResponses(
-  groups: Matchweek<FixtureWithId>[]
-): Promise<Matchweek<FixtureWithId> | null> {
-  for (const group of groups) {
-    const responses = await listResponsesForFixtures(
-      group.fixtures.map((fixture) => String(fixture._id))
-    );
-    if (responses.length > 0) {
-      return group;
-    }
+export async function loadDisplayMatchweek(
+  viewer: MatchweekViewer,
+  requestedWeek?: unknown,
+  now = new Date()
+) {
+  const day = await loadMemberMatchweek(viewer, requestedWeek, now);
+  if (!day) {
+    return null;
   }
-  return null;
+  const data = await loadFixtureSelectionData(day.groups.flatMap((group) => group.fixtures));
+  const groups = [day.primaryGroup, ...day.groups.filter((group) => group !== day.primaryGroup)];
+  const sheets = await Promise.all(groups.map((group) => loadMatchweekSheet(group, now, data)));
+  const primary = sheets[0];
+  // Keep the legacy display preference when both groups are upcoming or both are played.
+  const preferred = sheets.find((sheet) => sheet.lastPlayed === primary.lastPlayed && sheet.hasResponses) ?? primary;
+  return [preferred, ...sheets.filter((sheet) => sheet !== preferred)];
 }

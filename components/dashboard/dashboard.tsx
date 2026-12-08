@@ -6,10 +6,10 @@ import DateTile from "@/components/fixtures/date-tile";
 import { ClockIcon, MapPinIcon } from "@/components/ui/icons";
 import type { CurrentUser } from "@/lib/auth";
 import {
-  listFixtures,
   listPlayerResponses,
   listRankings,
 } from "@/lib/db";
+import { loadMemberFixtures } from "@/lib/matchweeks/load";
 import {
   isSignupOpen,
   selectNextEligibleFixture,
@@ -31,15 +31,15 @@ type DashboardProps = {
 export default async function Dashboard({ user }: DashboardProps) {
   const isAdmin = user.role === "admin";
   const [fixtures, rankings] = await Promise.all([
-    listFixtures("upcoming"),
-    listRankings(user.squad ?? "male"),
+    loadMemberFixtures(user, "upcoming"),
+    user.squad || isAdmin ? listRankings(user.squad ?? "male") : [],
   ]);
 
   const rank =
     rankings.find((player) => player.id === user.playerId)?.rankingPosition ??
     null;
   const nextFixture = rank
-    ? selectNextEligibleFixture(fixtures, rank)
+    ? selectNextEligibleFixture(fixtures.filter((fixture) => fixture.status !== "draft"), rank)
     : null;
   const responses = user.playerId
     ? await listPlayerResponses(user.playerId)

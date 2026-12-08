@@ -7,11 +7,8 @@ import { connection } from "next/server";
 import SelectionFixtureCard from "@/components/selection/selection-fixture-card";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
 import { playersEligibleForTeam } from "@/lib/availability/eligibility";
-import {
-  listFixtures,
-  listRankings,
-  listResponsesForFixtures,
-} from "@/lib/db";
+import type { CurrentUser } from "@/lib/auth";
+import { loadFixtureSelectionData, loadMemberFixtures } from "@/lib/matchweeks/load";
 
 // Disable instant-navigation validation because this route depends on session authorization.
 export const instant = false;
@@ -24,24 +21,20 @@ export default async function SelectionPage() {
   if (user && user.role !== "admin") {
     redirect("/team-sheet");
   }
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   return (
     <Suspense fallback={<SelectionSkeleton />}>
-      <SelectionContent />
+      <SelectionContent admin={admin} />
     </Suspense>
   );
 }
 
 // Load only accepting or recently closed fixtures after enforcing captain access.
-async function SelectionContent() {
-  const [allFixtures, maleRankings, femaleRankings] = await Promise.all([
-    listFixtures("all", { includeDrafts: true }),
-    listRankings("male"),
-    listRankings("female"),
-  ]);
-  const now = new Date().getTime();
-  const recentCutoff = now - 7 * 24 * 60 * 60 * 1000;
+async function SelectionContent({ admin }: { admin: CurrentUser }) {
+  const now = new Date();
+  const allFixtures = await loadMemberFixtures(admin, "all", now);
+  const recentCutoff = now.getTime() - 7 * 24 * 60 * 60 * 1000;
   const fixtures = allFixtures.filter((fixture) => {
     if (fixture.status === "open") {
       return fixture.availabilityDeadline.getTime() >= recentCutoff;
@@ -49,26 +42,14 @@ async function SelectionContent() {
     // updatedAt provides the existing closest available definition of when a fixture was closed.
     return fixture.status === "closed" && fixture.updatedAt.getTime() >= recentCutoff;
   });
-  const rankings = { male: maleRankings, female: femaleRankings };
-  // Load all visible fixture answers in one uncached query for current counts.
-  const responses = await listResponsesForFixtures(
-    fixtures.map((fixture) => String(fixture._id))
-  );
-  const responsesByFixture = new Map<string, typeof responses>();
-  for (const response of responses) {
-    const fixtureId = String(response.fixtureId);
-    const fixtureResponses = responsesByFixture.get(fixtureId) ?? [];
-    fixtureResponses.push(response);
-    responsesByFixture.set(fixtureId, fixtureResponses);
-  }
+  const selectionData = await loadFixtureSelectionData(fixtures);
   const summaries = fixtures.map((fixture) => {
-    const eligiblePlayers = playersEligibleForTeam(rankings[fixture.gender], fixture.teamNumber);
+    const eligiblePlayers = playersEligibleForTeam(selectionData.rankingsFor(fixture.gender), fixture.teamNumber);
     const eligiblePlayerIds = new Set(
       eligiblePlayers.map((player) => player.id)
     );
-    const fixtureResponses = (
-      responsesByFixture.get(String(fixture._id)) ?? []
-    ).filter((response) => eligiblePlayerIds.has(String(response.playerId)));
+    const fixtureResponses = selectionData.responsesFor(String(fixture._id))
+      .filter((response) => eligiblePlayerIds.has(String(response.playerId)));
     const available = fixtureResponses.filter(
       (response) => response.status === "available"
     ).length;

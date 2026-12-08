@@ -5,13 +5,9 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import ResponseTracker from "@/components/selection/response-tracker";
-import { getCurrentUser, requireAdmin } from "@/lib/auth";
+import { getCurrentUser, requireAdmin, type CurrentUser } from "@/lib/auth";
 import { playersEligibleForTeam } from "@/lib/availability/eligibility";
-import {
-  getFixtureById,
-  listRankings,
-  listResponsesForFixture,
-} from "@/lib/db";
+import { loadFixtureSelectionData, loadMemberFixture } from "@/lib/matchweeks/load";
 import { formatLondonDateTime } from "@/lib/fixtures/datetime";
 import { formatTeamLabel } from "@/lib/fixtures/team-label";
 
@@ -28,31 +24,32 @@ export default async function FixtureSelectionPage(
   if (user && user.role !== "admin") {
     redirect("/team-sheet");
   }
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   return (
     <Suspense fallback={<TrackerSkeleton />}>
-      <FixtureSelectionContent params={props.params} />
+      <FixtureSelectionContent admin={admin} params={props.params} />
     </Suspense>
   );
 }
 
 // Build ranked response and no-response lists using only active roster members.
 async function FixtureSelectionContent({
+  admin,
   params,
 }: {
+  admin: CurrentUser;
   params: PageProps<"/selection/[fixtureId]">["params"];
 }) {
   const { fixtureId } = await params;
-  const fixture = await getFixtureById(fixtureId);
+  const fixture = await loadMemberFixture(admin, fixtureId);
   if (!fixture) {
     notFound();
   }
 
-  const [players, responses] = await Promise.all([
-    listRankings(fixture.gender),
-    listResponsesForFixture(fixtureId),
-  ]);
+  const selectionData = await loadFixtureSelectionData([fixture]);
+  const players = selectionData.rankingsFor(fixture.gender);
+  const responses = selectionData.responsesFor(String(fixture._id));
   const eligiblePlayers = playersEligibleForTeam(players, fixture.teamNumber);
   const eligiblePlayerIds = new Set(
     eligiblePlayers.map((player) => player.id)

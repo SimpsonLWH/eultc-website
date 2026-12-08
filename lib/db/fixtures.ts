@@ -14,6 +14,8 @@ export type FixtureScope = "upcoming" | "past" | "all";
 export type FixtureListOptions = {
   /** Admins can see drafts; everyone else gets the published schedule. */
   includeDrafts?: boolean;
+  gender?: TeamGender;
+  now?: Date;
 };
 
 export type FixtureInput = {
@@ -32,11 +34,14 @@ export async function listFixtures(
   options: FixtureListOptions = {}
 ) {
   await connectToDatabase();
-  const now = new Date();
+  const now = options.now ?? new Date();
   const filter: QueryFilter<Fixture> = {};
 
   if (!options.includeDrafts) {
     filter.status = { $ne: "draft" };
+  }
+  if (options.gender) {
+    filter.gender = options.gender;
   }
 
   if (scope === "upcoming") {
