@@ -21,8 +21,8 @@ const user: CurrentUser = {
   email: "morgan@example.test", role: "player", squad: "female",
 };
 
-async function renderDashboard() {
-  const stream = await renderToReadableStream(await Dashboard({ user }));
+async function renderDashboard(viewer = user) {
+  const stream = await renderToReadableStream(await Dashboard({ user: viewer }));
   await stream.allReady;
   return new Response(stream).text();
 }
@@ -95,4 +95,11 @@ it("explains when the member is not ranked without showing a teammate's fixtures
   expect(html).toContain("Not ranked");
   expect(html).toContain("once a captain adds you");
   expect(html.match(/href="\/matches"/g)).toHaveLength(1);
+});
+
+it("shows squad but no team or rank for a captain without a player record", async () => {
+  const html = await renderDashboard({ ...user, role: "admin", squad: null, playerId: null });
+  expect(html).toContain("Both squads");
+  expect(html).not.toContain(">Team</dt>");
+  expect(html).not.toContain(">Rank</dt>");
 });

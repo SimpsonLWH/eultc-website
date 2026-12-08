@@ -53,14 +53,18 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
             <dt className="text-muted">Squad</dt>
             <dd className="font-semibold">{user.squad ? SQUAD_LABELS[user.squad] : isAdmin ? "Both squads" : "Not assigned"}</dd>
           </div>
-          <div className="flex gap-1.5">
-            <dt className="text-muted">Team</dt>
-            <dd className="font-semibold">{ownTeam && user.squad ? formatTeamCode(user.squad, ownTeam) : "Not assigned"}</dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt className="text-muted">Rank</dt>
-            <dd className="font-semibold">{rank === undefined ? "Not ranked" : `#${rank} of ${rankings.length}`}</dd>
-          </div>
+          {user.playerId && (
+            <>
+              <div className="flex gap-1.5">
+                <dt className="text-muted">Team</dt>
+                <dd className="font-semibold">{ownTeam && user.squad ? formatTeamCode(user.squad, ownTeam) : "Not assigned"}</dd>
+              </div>
+              <div className="flex gap-1.5">
+                <dt className="text-muted">Rank</dt>
+                <dd className="font-semibold">{rank === undefined ? "Not ranked" : `#${rank} of ${rankings.length}`}</dd>
+              </div>
+            </>
+          )}
         </dl>
       </header>
 
