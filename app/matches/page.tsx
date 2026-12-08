@@ -61,7 +61,6 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
           {previousWeek ? <Link className={linkClass} href={matchesHref(previousWeek)}>← Previous week</Link> : null}
           {nextWeek ? <Link className={linkClass} href={matchesHref(nextWeek)}>Next week →</Link> : null}
         </nav>
-        {isAdmin ? <Link className={linkClass} href="/selection">Open Selection</Link> : null}
       </div>
 
       {availability?.state === "ineligible" ? (
@@ -78,9 +77,10 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
         </section>
       ) : null}
 
-      {sheets.map(({ matchweek, selection, playersById, lastPlayed }) => (
+      {sheets.map(({ matchweek, selection, playersById, lastPlayed }, index) => (
         <MatchweekSheet key={matchweek.key} matchweek={matchweek} selection={selection}
-          playersById={playersById} currentPlayerId={user.playerId} isAdmin={isAdmin} lastPlayed={lastPlayed} />
+          playersById={playersById} currentPlayerId={user.playerId} isAdmin={isAdmin}
+          lastPlayed={lastPlayed} showSelectionAction={index === 0} />
       ))}
 
       {availability?.state === "complete" ? (
