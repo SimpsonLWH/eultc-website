@@ -47,11 +47,11 @@ const publishedFixture = {
 } as const;
 const fixtureId = String(cancelledFixture._id);
 
-async function renderRedirect(page: ReactNode) {
+async function renderLegacyPage(page: ReactNode, digest: string) {
   const errors: unknown[] = [];
   const stream = await renderToReadableStream(page, { onError: (error) => { errors.push(error); } });
   await stream.allReady;
-  expect(errors).toEqual([expect.objectContaining({ digest: "NEXT_REDIRECT;replace;/matches?week=2026-11-04;307;" })]);
+  expect(errors).toEqual([expect.objectContaining({ digest })]);
   return new Response(stream).text();
 }
 
@@ -62,12 +62,29 @@ describe("cancelled fixture team sheet", () => {
   });
 
   it("redirects a cancelled fixture to its London week", async () => {
-    const html = await renderRedirect(<FixtureDetailPage params={Promise.resolve({ fixtureId })} />);
+    const html = await renderLegacyPage(
+      <FixtureDetailPage params={Promise.resolve({ fixtureId })} />,
+      "NEXT_REDIRECT;replace;/matches?week=2026-11-04;307;"
+    );
     expect(html).not.toContain(`/fixtures/${fixtureId}/team-sheet`);
   });
 
-  it("does not serve a published sibling's sheet at the cancelled fixture URL", async () => {
-    await renderRedirect(<FixtureTeamSheetPage params={Promise.resolve({ fixtureId })} />);
+  it("does not redirect the cancelled fixture's team sheet to a sibling matchweek", async () => {
+    await renderLegacyPage(
+      <FixtureTeamSheetPage params={Promise.resolve({ fixtureId })} />,
+      "NEXT_HTTP_ERROR_FALLBACK;404"
+    );
+  });
+
+  it("redirects a published fixture's team sheet to the correct matchweek", async () => {
+    vi.mocked(getFixtureById).mockResolvedValue(publishedFixture);
+    await renderLegacyPage(
+      <FixtureTeamSheetPage params={Promise.resolve({ fixtureId: String(publishedFixture._id) })} />,
+      "NEXT_REDIRECT;replace;/matches?week=2026-11-04;307;"
+    );
+  });
+
+  it("keeps cancelled fixtures off the matchweek", async () => {
     const week = await renderToReadableStream(
       <MatchesPage params={Promise.resolve({})} searchParams={Promise.resolve({ week: "2026-11-04" })} />
     );
