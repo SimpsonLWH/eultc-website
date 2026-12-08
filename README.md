@@ -9,7 +9,7 @@ npm run db:seed              # players, admins, auth accounts and fixtures
 npm run dev
 ```
 
-- The database is MongoDB via Mongoose. Use a MongoDB Atlas free cluster for shared data; any local mongod connection string also works. No Docker required.
+- The database is MongoDB via Mongoose. Ranking writes require an Atlas cluster or a replica set. For local development, run `docker compose up -d --wait mongo` to start a single-node replica set, or configure your own.
 - `MONGODB_URI` is read from `.env.local`, which is never committed.
 - Local sign-up uses a shared invite plus the temporary paid-email list. Seeded quick-login accounts use `AUTH_DEV_PASSWORD` (default: `eultc-dev-password`).
 - For a new production admin, provision the email and print the current invite with `npm run auth:bootstrap -- --email captain@example.com --name "Club Captain"`, then self-register through that link.

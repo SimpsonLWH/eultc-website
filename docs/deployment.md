@@ -9,7 +9,7 @@ The app deploys on Vercel from `SimpsonLWH/eultc-website`. Production tracks
 | --- | --- | --- | --- |
 | Production | https://eultc-website.vercel.app | Atlas cluster, database `prod` | Deploys on every merge to `main`. |
 | Preview | Per-PR URL from Vercel | Atlas cluster, database `dev` | Created automatically for pull requests. |
-| Local | http://localhost:3000 | Any local mongod (`docker compose up -d mongo`), database `dev` | Populate with `npm run db:seed`. |
+| Local | http://localhost:3000 | MongoDB replica set (`docker compose up -d --wait mongo`), database `dev` | Populate with `npm run db:seed`. Ranking writes do not support standalone mongod. |
 
 ## Environment variables
 
