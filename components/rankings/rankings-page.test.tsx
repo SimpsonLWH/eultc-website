@@ -34,3 +34,23 @@ it("lets a captain manage a squad without a roster player record", async () => {
   expect(html).toContain("Add a player");
   expect(listRankingAccounts).toHaveBeenCalledExactlyOnceWith("female");
 });
+
+it("does not let a member select another squad's rankings", async () => {
+  vi.mocked(listRankingAccounts).mockClear();
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "member",
+    name: "Member",
+    email: "member@example.com",
+    role: "player",
+    playerId: "player",
+    squad: "male",
+  });
+  const stream = await renderToReadableStream(
+    <RankingsPage params={Promise.resolve({})} searchParams={Promise.resolve({ squad: "female" })} />
+  );
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(listRankingAccounts).toHaveBeenCalledExactlyOnceWith("male");
+  expect(html).not.toContain("Ranking squads");
+});

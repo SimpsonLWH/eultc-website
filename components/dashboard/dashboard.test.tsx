@@ -5,9 +5,11 @@ import { listRankings } from "@/lib/db";
 import Dashboard from "./dashboard";
 
 vi.mock("@/lib/db", () => ({
-  listFixtures: async () => [],
   listPlayerResponses: async () => [],
   listRankings: vi.fn(),
+}));
+vi.mock("@/lib/matchweeks/load", () => ({
+  loadMemberFixtures: async () => [],
 }));
 
 it("looks up a ranked women's player in her own squad on Home", async () => {

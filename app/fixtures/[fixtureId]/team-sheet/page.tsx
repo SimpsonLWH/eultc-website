@@ -1,25 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import EmptyState from "@/components/team-sheet/empty-state";
-import MatchweekSheet, {
-  type PlayerDirectory,
-} from "@/components/team-sheet/matchweek-sheet";
-import { requireUser } from "@/lib/auth";
-import {
-  getFixtureById,
-  listFixtures,
-  listRankings,
-  listResponsesForFixtures,
-} from "@/lib/db";
-import {
-  buildMatchweekSelection,
-  groupFixturesIntoMatchweeks,
-  isMatchweekPast,
-} from "@/lib/selection/matchweek";
+import MatchweekSheet from "@/components/team-sheet/matchweek-sheet";
+import { getCurrentUser } from "@/lib/auth";
+import { formatLondonDateInput } from "@/lib/fixtures/datetime";
+import { loadMemberFixture, loadMemberMatchweek } from "@/lib/matchweeks/load";
+import { loadMatchweekSheet } from "@/lib/team-sheet/load";
 
 export const metadata: Metadata = {
   title: "Team sheet",
@@ -54,26 +44,25 @@ async function FixtureTeamSheet({
   params: PageProps<"/fixtures/[fixtureId]/team-sheet">["params"];
 }) {
   await connection();
-  const user = await requireUser();
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/sign-in");
+  }
+  if (user.role !== "admin" && !user.playerId) {
+    redirect("/auth/not-listed");
+  }
   const { fixtureId } = await params;
 
-  const fixture = await getFixtureById(fixtureId);
+  const fixture = await loadMemberFixture(user, fixtureId);
   if (!fixture) {
     notFound();
   }
-  if (fixture.status === "draft" && user.role !== "admin") {
-    notFound();
-  }
-
-  const [fixtures, players] = await Promise.all([
-    listFixtures("all"),
-    listRankings(fixture.gender),
-  ]);
+  const now = new Date();
+  const day = await loadMemberMatchweek(user, formatLondonDateInput(fixture.date), now);
   const storedFixtureId = String(fixture._id);
-  const matchweek =
-    groupFixturesIntoMatchweeks(fixtures).find(
-      (group) => group.fixtures.some((item) => String(item._id) === storedFixtureId)
-    ) ?? null;
+  const matchweek = day?.groups.find((group) =>
+    group.fixtures.some((item) => String(item._id) === storedFixtureId)
+  );
 
   if (!matchweek) {
     return (
@@ -92,30 +81,7 @@ async function FixtureTeamSheet({
     );
   }
 
-  const responses = await listResponsesForFixtures(
-    matchweek.fixtures.map((item) => String(item._id))
-  );
-  const selection = buildMatchweekSelection({
-    matchweek,
-    players: players.map((player) => ({
-      id: player.id,
-      name: player.name,
-      rankingPosition: player.rankingPosition,
-      isActive: player.isActive,
-    })),
-    responses: responses.map((response) => ({
-      playerId: String(response.playerId),
-      fixtureId: String(response.fixtureId),
-      status: response.status,
-    })),
-  });
-  const playersById: PlayerDirectory = new Map(
-    players.map((player) => [
-      player.id,
-      { name: player.name, rankingPosition: player.rankingPosition },
-    ])
-  );
-  const now = new Date();
+  const { selection, playersById, lastPlayed } = await loadMatchweekSheet(matchweek, now);
 
   return (
     <div className="space-y-6">
@@ -132,7 +98,7 @@ async function FixtureTeamSheet({
         currentPlayerId={user.playerId}
         isAdmin={user.role === "admin"}
         focusFixtureId={fixtureId}
-        lastPlayed={isMatchweekPast(matchweek, now)}
+        lastPlayed={lastPlayed}
       />
     </div>
   );

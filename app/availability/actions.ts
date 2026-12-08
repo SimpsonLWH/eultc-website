@@ -57,7 +57,7 @@ export async function saveAvailabilityAnswer(
     getActivePlayerById(playerId),
   ]);
 
-  if (!fixture || !player) {
+  if (!fixture || !player || player.squad !== fixture.gender) {
     return { error: "This fixture or player could not be found." };
   }
 

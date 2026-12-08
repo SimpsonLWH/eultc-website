@@ -7,7 +7,7 @@ import FixtureStatusBadge from "@/components/fixtures/fixture-status-badge";
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
-import { getFixtureById } from "@/lib/db";
+import { loadMemberFixture } from "@/lib/matchweeks/load";
 import {
   formatLondonDate,
   formatLondonDateTime,
@@ -40,20 +40,16 @@ async function FixtureDetail({ params }: FixtureDetailProps) {
   await connection();
   const { fixtureId } = await params;
 
-  const fixture = await getFixtureById(fixtureId);
-  if (!fixture) {
-    notFound();
-  }
-
   const user = await getCurrentUser();
   if (!user) {
     // Fixture detail is member-only, like the list it belongs to.
     redirect("/sign-in");
   }
-  const isAdmin = user?.role === "admin";
-  if (fixture.status === "draft" && !isAdmin) {
+  const fixture = await loadMemberFixture(user, fixtureId);
+  if (!fixture) {
     notFound();
   }
+  const isAdmin = user.role === "admin";
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
