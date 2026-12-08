@@ -4,14 +4,12 @@ import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
 import { formatLondonDate } from "@/lib/fixtures/datetime";
 import { formatTeamLabel } from "@/lib/fixtures/team-label";
-import {
-  SEEDS_PER_TEAM,
-  type SelectionTeam,
-} from "@/lib/selection/build-selection";
+import { SEEDS_PER_TEAM } from "@/lib/selection/build-selection";
 import type {
   FixtureWithId,
   Matchweek,
   MatchweekSelection,
+  MatchweekSelectionTeam,
 } from "@/lib/selection/matchweek";
 import TeamCard from "./team-card";
 
@@ -50,19 +48,19 @@ export default function MatchweekSheet({
   const teamLabels = matchweek.fixtures
     .map((fixture) => formatTeamLabel(fixture.gender, fixture.teamNumber))
     .join(" · ");
-  const fixtureByTeamNumber = new Map(
-    matchweek.fixtures.map((fixture) => [fixture.teamNumber, fixture])
+  const fixturesById = new Map(
+    matchweek.fixtures.map((fixture) => [String(fixture._id), fixture])
   );
   const currentUserSlot = findCurrentUserSlot(
     result.teams,
-    fixtureByTeamNumber,
+    fixturesById,
     currentPlayerId
   );
   const incompleteTeams = result.teams.filter(
     (team) => team.slots.some((slot) => slot.playerId === null)
   );
   const incompleteTeamMessages = incompleteTeams.flatMap((team) => {
-    const fixture = fixtureByTeamNumber.get(team.teamNumber);
+    const fixture = fixturesById.get(team.fixtureId);
     if (!fixture) {
       return [];
     }
@@ -133,22 +131,18 @@ export default function MatchweekSheet({
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-2">
           {result.teams.map((team) => {
-            const fixture = fixtureByTeamNumber.get(team.teamNumber);
+            const fixture = fixturesById.get(team.fixtureId);
             if (!fixture) {
               return null;
             }
-            const isFocus =
-              focusFixtureId !== null &&
-              String(fixture._id) === focusFixtureId;
-
             return (
               <TeamCard
-                key={team.teamNumber}
+                key={team.fixtureId}
                 fixture={fixture}
                 team={team}
                 playersById={playersById}
                 currentPlayerId={currentPlayerId}
-                isFocus={isFocus}
+                isFocus={focusFixtureId === team.fixtureId}
               />
             );
           })}
@@ -217,8 +211,8 @@ export default function MatchweekSheet({
 }
 
 function findCurrentUserSlot(
-  teams: SelectionTeam[],
-  fixtures: ReadonlyMap<number, FixtureWithId>,
+  teams: MatchweekSelectionTeam[],
+  fixtures: ReadonlyMap<string, FixtureWithId>,
   currentPlayerId: string | null
 ): { teamLabel: string; seed: number } | null {
   if (currentPlayerId === null) {
@@ -230,7 +224,7 @@ function findCurrentUserSlot(
       (candidate) => candidate.playerId === currentPlayerId
     );
     if (slot && slot.playerId !== null) {
-      const fixture = fixtures.get(team.teamNumber);
+      const fixture = fixtures.get(team.fixtureId);
       if (!fixture) {
         return null;
       }
