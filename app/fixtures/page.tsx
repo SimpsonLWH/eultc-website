@@ -114,6 +114,7 @@ function FixtureSection({
             gender: fixture.gender,
             teamNumber: fixture.teamNumber,
             availabilityDeadline: fixture.availabilityDeadline,
+            signupClosedManually: fixture.status === "closed",
             status: fixture.status === "open" && !isSignupOpen(fixture, now) ? "closed" : fixture.status,
           }))}
           showEditLink={showEditLink}
