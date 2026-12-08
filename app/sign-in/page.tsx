@@ -44,18 +44,23 @@ async function SignInContent() {
   const quickAccounts = devEnabled ? await devQuickAccounts() : [];
 
   return (
-    <div className="mx-auto w-full max-w-md py-8 sm:py-12">
-      <Card>
-        <p className="text-xs font-semibold uppercase text-club-700">
-          EULTC Clubhouse
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold text-club-950">Sign in</h1>
-        <p className="mb-6 mt-2 text-sm leading-6 text-muted">
-          Paid members can set availability, see the team sheet and check
-          fixtures.
-        </p>
-        {quickAccounts.length > 0 ? (
-          <div className="mb-6 space-y-2">
+    <div className="mx-auto w-full max-w-sm space-y-4 py-3 sm:py-10">
+      <Card aria-labelledby="sign-in-title">
+        <header className="mb-5 space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-club-700">EULTC Clubhouse</p>
+          <h1 id="sign-in-title" className="text-3xl font-semibold tracking-tight text-club-950">Sign in</h1>
+          <p className="text-sm text-muted">Member access to fixtures, availability and team sheets.</p>
+        </header>
+        <SignInForm />
+        <div className="mt-5 space-y-2 border-t border-line pt-4 text-xs leading-5 text-muted">
+          <p><strong className="font-semibold text-ink">Forgot your password?</strong> Ask a captain for a one-time reset link.</p>
+          <p><strong className="font-semibold text-ink">New member?</strong> Use the private registration link from a captain.</p>
+        </div>
+      </Card>
+      {quickAccounts.length > 0 ? (
+        <details className="rounded-surface border border-line bg-surface px-4">
+          <summary className="cursor-pointer py-2 text-xs font-semibold text-muted">Development sign-in</summary>
+          <div className="space-y-2 pb-3">
             {quickAccounts.map((account) => (
               <form key={account.email} action={quickSignIn}>
                 <input name="email" type="hidden" value={account.email} />
@@ -65,15 +70,11 @@ async function SignInContent() {
               </form>
             ))}
             <p className="text-xs leading-5 text-muted">
-              Development sign-in — no email is sent.
+              No email is sent.
             </p>
           </div>
-        ) : null}
-        <SignInForm />
-        <p className="mt-5 text-xs leading-5 text-muted">
-          New member? Use the private registration link from a captain.
-        </p>
-      </Card>
+        </details>
+      ) : null}
     </div>
   );
 }
