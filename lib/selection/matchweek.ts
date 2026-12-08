@@ -31,7 +31,7 @@ export type Matchweek<T extends MatchweekFixture = MatchweekFixture> = {
   /** Stable grouping key: London kick-off date plus gender. */
   key: string;
   gender: TeamGender;
-  /** Kick-off date shared by every fixture in the group. */
+  /** Earliest kick-off on the group's shared London date. */
   date: Date;
   /** Fixtures ordered by teamNumber ascending, so team 1 is fixtures[0]. */
   fixtures: T[];
@@ -82,6 +82,9 @@ export function groupFixturesIntoMatchweeks<T extends MatchweekFixture>(
     const existing = groups.get(key);
     if (existing) {
       existing.fixtures.push(fixture);
+      if (fixture.date.getTime() < existing.date.getTime()) {
+        existing.date = fixture.date;
+      }
     } else {
       groups.set(key, {
         key,
@@ -228,26 +231,38 @@ export function buildMatchweekSelection<
   };
 }
 
+export function isMatchweekPast(matchweek: Matchweek, now: Date): boolean {
+  return matchweek.fixtures.every((fixture) => fixture.date.getTime() < now.getTime());
+}
+
 /**
- * The matchweek the main sheet shows: the next upcoming one, falling back to
+ * The matchweek containing the next upcoming fixture, falling back to
  * the most recent past one, or null when no published fixture exists.
  */
 export function resolveDisplayMatchweek<T extends MatchweekFixture>(
   matchweeks: Matchweek<T>[],
   now = new Date()
 ): Matchweek<T> | null {
-  const upcoming = matchweeks.find(
-    (group) => group.date.getTime() >= now.getTime()
-  );
-  if (upcoming) {
-    return upcoming;
-  }
+  const nowMillis = now.getTime();
+  let nextMatchweek: Matchweek<T> | null = null;
+  let nextKickoff = Infinity;
+  let lastMatchweek: Matchweek<T> | null = null;
+  let lastKickoff = -Infinity;
 
-  for (let index = matchweeks.length - 1; index >= 0; index -= 1) {
-    if (matchweeks[index].date.getTime() < now.getTime()) {
-      return matchweeks[index];
+  for (const group of matchweeks) {
+    for (const fixture of group.fixtures) {
+      const kickoff = fixture.date.getTime();
+      if (kickoff >= nowMillis) {
+        if (kickoff < nextKickoff) {
+          nextMatchweek = group;
+          nextKickoff = kickoff;
+        }
+      } else if (kickoff >= lastKickoff) {
+        lastMatchweek = group;
+        lastKickoff = kickoff;
+      }
     }
   }
 
-  return null;
+  return nextMatchweek ?? lastMatchweek;
 }

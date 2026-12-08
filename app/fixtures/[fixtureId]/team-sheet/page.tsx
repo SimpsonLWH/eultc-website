@@ -18,6 +18,7 @@ import {
 import {
   buildMatchweekSelection,
   groupFixturesIntoMatchweeks,
+  isMatchweekPast,
   matchweekKey,
 } from "@/lib/selection/matchweek";
 
@@ -131,7 +132,7 @@ async function FixtureTeamSheet({
         currentPlayerId={user.playerId}
         isAdmin={user.role === "admin"}
         focusFixtureId={fixtureId}
-        lastPlayed={matchweek.date.getTime() < now.getTime()}
+        lastPlayed={isMatchweekPast(matchweek, now)}
       />
     </div>
   );
