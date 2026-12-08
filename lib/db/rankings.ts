@@ -1,11 +1,17 @@
+import type { ClientSession } from "mongoose";
+
 import { connectToDatabase } from "./connection";
 import { PlayerModel } from "./models/player";
 import { UserRoleModel } from "./models/user-role";
-import type {
-  RankingAccount,
-  RankingPositionUpdate,
+import {
+  buildPositionUpdates,
+  insertActivePlayer,
+  type RankingAccount,
+  type RankingPartition,
+  type RankingPositionUpdate,
 } from "@/lib/rankings/ranking";
 import type { Squad } from "@/lib/rankings/squad";
+import type { AddPlayerInput } from "@/lib/rankings/validate";
 
 // Resolve every roster row with its captain-account status in one consistent read.
 export async function listRankingAccounts(squad?: Squad): Promise<RankingAccount[]> {
@@ -30,32 +36,29 @@ export async function listRankingAccounts(squad?: Squad): Promise<RankingAccount
   }));
 }
 
-// Create the roster row before assigning it a final contiguous rank.
-export async function createRankingPlayer(input: {
-  name: string;
-  email: string;
-  squad: Squad;
-  rankingPosition: number;
-  isActive: boolean;
-}) {
-  await connectToDatabase();
-  const player = await PlayerModel.create(input);
-  return player.toObject();
-}
+export async function addRankedPlayer(
+  { name, email, squad, position }: AddPlayerInput,
+  partition: RankingPartition
+): Promise<void> {
+  const rankingPosition = [...partition.active, ...partition.inactive, ...partition.admins]
+    .reduce((highest, account) => Math.max(highest, account.rankingPosition), 0) + 1;
 
-// New roster members can sign in as players; existing admin roles are preserved.
-export async function ensurePlayerRole(email: string) {
-  await connectToDatabase();
-  return UserRoleModel.findOneAndUpdate(
-    { email: email.toLowerCase().trim() },
-    {
-      $setOnInsert: {
-        email: email.toLowerCase().trim(),
-        role: "player",
-      },
-    },
-    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
-  ).lean();
+  await withRankingTransaction(async (session) => {
+    const [player] = await PlayerModel.create(
+      [{ name, email, squad, rankingPosition, isActive: true }],
+      { session }
+    );
+    await UserRoleModel.findOneAndUpdate(
+      { email },
+      { $setOnInsert: { email, role: "player" } },
+      { upsert: true, session }
+    ).lean();
+
+    const active = insertActivePlayer(partition.active, {
+      id: String(player._id), name, email, squad, rankingPosition, isActive: true, isAdmin: false,
+    }, position);
+    await rewriteRankingPositions(session, [squad], buildPositionUpdates({ ...partition, active }));
+  });
 }
 
 export class RankingRosterChangedError extends Error {
@@ -72,69 +75,80 @@ export async function saveRankingPositions(
   updates: RankingPositionUpdate[],
   transfer?: { playerId: string; from: Squad }
 ): Promise<void> {
+  await withRankingTransaction((session) => rewriteRankingPositions(session, squads, updates, transfer));
+}
+
+async function withRankingTransaction(run: (session: ClientSession) => Promise<void>): Promise<void> {
   const db = await connectToDatabase();
   const session = await db.startSession();
   try {
-    await session.withTransaction(async () => {
-      const existingPlayers = await PlayerModel.find(
-        { squad: { $in: squads } },
-        { _id: 1, squad: 1, rankingPosition: 1 },
-        { session }
-      ).lean();
-
-      if (existingPlayers.length !== updates.length) {
-        throw new RankingRosterChangedError();
-      }
-
-      const existingSquads = new Map(existingPlayers.map((player) => [String(player._id), player.squad]));
-      const expectedSquad = (update: RankingPositionUpdate) =>
-        transfer?.playerId === update.id ? transfer.from : update.squad;
-      for (const update of updates) {
-        if (!squads.includes(update.squad) || existingSquads.get(update.id) !== expectedSquad(update)) {
-          throw new RankingRosterChangedError();
-        }
-        existingSquads.delete(update.id);
-      }
-
-      if (updates.length === 0) {
-        return;
-      }
-
-      // Shift only the roster that the final writes are going to restore.
-      const maxPosition = existingPlayers.reduce(
-        (highest, player) => Math.max(highest, player.rankingPosition),
-        0
-      );
-      const offset = maxPosition + updates.length + 1;
-      for (const squad of squads) {
-        const ids = existingPlayers.filter((player) => player.squad === squad).map((player) => player._id);
-        if (ids.length) {
-          await PlayerModel.updateMany(
-            { squad, _id: { $in: ids } },
-            { $inc: { rankingPosition: offset } },
-            { session }
-          );
-        }
-      }
-
-      const writes = updates.map((update) => ({
-        updateOne: {
-          filter: { _id: update.id, squad: expectedSquad(update) },
-          update: {
-            $set: {
-              ...(transfer?.playerId === update.id ? { squad: update.squad } : {}),
-              rankingPosition: update.rankingPosition,
-              isActive: update.isActive,
-            },
-          },
-        },
-      }));
-      const result = await PlayerModel.bulkWrite(writes, { ordered: true, session });
-      if (result.matchedCount !== writes.length) {
-        throw new RankingRosterChangedError();
-      }
-    });
+    await session.withTransaction(() => run(session));
   } finally {
     await session.endSession();
+  }
+}
+
+async function rewriteRankingPositions(
+  session: ClientSession,
+  squads: Squad[],
+  updates: RankingPositionUpdate[],
+  transfer?: { playerId: string; from: Squad }
+): Promise<void> {
+  const existingPlayers = await PlayerModel.find(
+    { squad: { $in: squads } },
+    { _id: 1, squad: 1, rankingPosition: 1 },
+    { session }
+  ).lean();
+
+  if (existingPlayers.length !== updates.length) {
+    throw new RankingRosterChangedError();
+  }
+
+  const existingSquads = new Map(existingPlayers.map((player) => [String(player._id), player.squad]));
+  const expectedSquad = (update: RankingPositionUpdate) =>
+    transfer?.playerId === update.id ? transfer.from : update.squad;
+  for (const update of updates) {
+    if (!squads.includes(update.squad) || existingSquads.get(update.id) !== expectedSquad(update)) {
+      throw new RankingRosterChangedError();
+    }
+    existingSquads.delete(update.id);
+  }
+
+  if (updates.length === 0) {
+    return;
+  }
+
+  // Shift only the roster that the final writes are going to restore.
+  const maxPosition = existingPlayers.reduce(
+    (highest, player) => Math.max(highest, player.rankingPosition),
+    0
+  );
+  const offset = maxPosition + updates.length + 1;
+  for (const squad of squads) {
+    const ids = existingPlayers.filter((player) => player.squad === squad).map((player) => player._id);
+    if (ids.length) {
+      await PlayerModel.updateMany(
+        { squad, _id: { $in: ids } },
+        { $inc: { rankingPosition: offset } },
+        { session }
+      );
+    }
+  }
+
+  const writes = updates.map((update) => ({
+    updateOne: {
+      filter: { _id: update.id, squad: expectedSquad(update) },
+      update: {
+        $set: {
+          ...(transfer?.playerId === update.id ? { squad: update.squad } : {}),
+          rankingPosition: update.rankingPosition,
+          isActive: update.isActive,
+        },
+      },
+    },
+  }));
+  const result = await PlayerModel.bulkWrite(writes, { ordered: true, session });
+  if (result.matchedCount !== writes.length) {
+    throw new RankingRosterChangedError();
   }
 }
