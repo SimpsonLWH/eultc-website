@@ -383,6 +383,20 @@ describe("buildMatchweekSelection", () => {
 });
 
 describe("resolveDisplayMatchweek", () => {
+  it("keeps today's matchweek while one of its fixtures has yet to start", () => {
+    const laterKickoff = new Date("2026-11-04T16:00:00.000Z");
+    const [today, nextWeek] = groupFixturesIntoMatchweeks([
+      makeFixture("male", 1, WEDNESDAY),
+      makeFixture("male", 2, laterKickoff),
+      makeFixture("male", 1, new Date("2026-11-11T14:00:00.000Z")),
+    ]);
+
+    expect(resolveDisplayMatchweek([today, nextWeek], laterKickoff)).toBe(today);
+    expect(
+      resolveDisplayMatchweek([today, nextWeek], new Date(laterKickoff.getTime() + 1))
+    ).toBe(nextWeek);
+  });
+
   it("prefers the next upcoming matchweek", () => {
     const groups = groupFixturesIntoMatchweeks([
       makeFixture("male", 1, new Date("2026-11-11T14:00:00.000Z")),
