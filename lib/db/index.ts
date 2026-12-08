@@ -15,6 +15,7 @@ export {
 export {
   listPlayerResponses,
   listResponsesForFixtures,
+  markAvailabilityFixtureSeen,
   upsertAvailability,
 } from "./availability";
 export { getUserRoleByEmail } from "./roles";

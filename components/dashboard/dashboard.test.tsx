@@ -11,6 +11,9 @@ vi.mock("@/lib/db", () => ({
   listPlayerResponses: vi.fn(),
   listRankings: vi.fn(),
 }));
+vi.mock("@/app/availability/actions", () => ({
+  markFixtureChangesSeen: vi.fn(),
+}));
 vi.mock("@/lib/matchweeks/load", () => ({
   loadMemberFixtures: vi.fn(),
 }));
@@ -45,6 +48,7 @@ it("looks up a ranked women's player in her own squad on Home", async () => {
   expect(html).toContain("Women");
   expect(html).toContain("W1");
   expect(html).toContain("No upcoming fixtures");
+  expect(html).toContain(">Open Matches</a>");
 });
 
 it("shows the actionable London date, own team first, and a status per eligible fixture", async () => {
@@ -81,6 +85,11 @@ it("shows the actionable London date, own team first, and a status per eligible 
     const html = await renderDashboard();
     expect(listPlayerResponses).toHaveBeenCalledExactlyOnceWith(String(playerId), [fixture, closed, answered].map(({ _id }) => String(_id)));
     expect(html.match(/href="\/matches\?week=2026-07-11"/g)).toHaveLength(1);
+    expect(html).toContain(">Set availability</a>");
+    expect(html).toContain(">Next matchday</h2>");
+    expect(html).toContain('dateTime="2026-07-11"');
+    expect(html.replaceAll("<!-- -->", "")).toContain(">1 to answer</strong>");
+    expect(html).toMatch(/<time[^>]*>00:30<\/time>/);
     expect(html.indexOf("W3 vs Glasgow W3")).toBeLessThan(html.indexOf("W1 vs Heriot-Watt W1"));
     expect(html).toMatch(/W3 vs Glasgow W3[^]*?Not answered[^]*?W1 vs Heriot-Watt W1[^]*?Signup closed[^]*?W2 vs Stirling W2[^]*?Available/);
     for (const text of ["Draft opponent", "Cancelled opponent", "Ineligible opponent", "Later opponent", "Private note"]) {
@@ -97,6 +106,38 @@ it("explains when the member is not ranked without showing a teammate's fixtures
   expect(html).toContain("Not ranked");
   expect(html).toContain("once a captain adds you");
   expect(html.match(/href="\/matches"/g)).toHaveLength(1);
+});
+
+it("alerts a player who already answered after a fixture moves without replacing their answer", async () => {
+  const now = new Date("2026-07-10T12:00:00Z");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+  try {
+    const fixture = {
+      _id: new Types.ObjectId(), __v: 0, opponent: "Glasgow W1", venue: "Meadows",
+      teamNumber: 1, gender: "female", homeOrAway: "home", status: "open",
+      date: new Date("2026-07-11T13:00:00Z"), availabilityDeadline: new Date("2026-07-11T11:00:00Z"),
+      createdAt: now, updatedAt: now,
+      originalDetails: { opponent: "Glasgow W1", venue: "Meadows", date: new Date("2026-07-11T12:00:00Z") },
+    } as const;
+    vi.mocked(loadMemberFixtures).mockResolvedValue([fixture, { ...fixture, _id: new Types.ObjectId(), opponent: "Unanswered fixture" }]);
+    vi.mocked(listRankings).mockResolvedValue([{
+      id: String(playerId), name: user.name, email: user.email, squad: "female",
+      rankingPosition: 1, isActive: true, isAdmin: false,
+    }]);
+    vi.mocked(listPlayerResponses).mockResolvedValue([{
+      _id: new Types.ObjectId(), __v: 0, playerId, fixtureId: fixture._id,
+      status: "available", note: null, createdAt: now, updatedAt: now,
+    }]);
+
+    const html = (await renderDashboard()).replaceAll("<!-- -->", "");
+    expect(html).toContain("Changed: kickoff 13:00 → 14:00");
+    expect(html.match(/Changed:/g)).toHaveLength(1);
+    expect(html).toContain(">Available</span>");
+    expect(html).toContain(">Mark seen</button>");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("shows squad but no team or rank for a captain without a player record", async () => {

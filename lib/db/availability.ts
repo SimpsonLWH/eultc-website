@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+import type { FixtureDetails } from "@/lib/fixtures/changes";
+
 import { connectToDatabase } from "./connection";
 import {
   AvailabilityResponseModel,
@@ -12,13 +14,27 @@ export async function upsertAvailability(input: {
   fixtureId: string;
   status: AvailabilityStatus;
   note?: string | null;
+  seenFixtureDetails?: FixtureDetails;
 }) {
   await connectToDatabase();
   return AvailabilityResponseModel.findOneAndUpdate(
     { playerId: input.playerId, fixtureId: input.fixtureId },
-    { $set: { status: input.status, note: input.note ?? null } },
+    { $set: {
+      status: input.status,
+      note: input.note ?? null,
+      ...(input.seenFixtureDetails ? { seenFixtureDetails: input.seenFixtureDetails } : {}),
+    } },
     { returnDocument: "after", upsert: true, setDefaultsOnInsert: true, runValidators: true }
   ).lean();
+}
+
+export async function markAvailabilityFixtureSeen(playerId: string, fixtureId: string, seenFixtureDetails: FixtureDetails) {
+  await connectToDatabase();
+  await AvailabilityResponseModel.updateOne(
+    { playerId, fixtureId },
+    { $set: { seenFixtureDetails } },
+    { runValidators: true, timestamps: false },
+  );
 }
 
 // Fetch responses for every fixture in a matchweek in one query.
