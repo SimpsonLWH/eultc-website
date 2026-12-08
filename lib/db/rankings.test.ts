@@ -2,13 +2,30 @@ import type mongoose from "mongoose";
 import { Types } from "mongoose";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { addPlayerAction } from "@/app/rankings/actions";
 import { connectToDatabase } from "./connection";
 import { PlayerModel } from "./models/player";
 import { saveRankingPositions } from "./rankings";
 
+const { createPlayer, upsertRole, listRankingAccounts } = vi.hoisted(() => ({
+  createPlayer: vi.fn(),
+  upsertRole: vi.fn(),
+  listRankingAccounts: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ requireAdmin: vi.fn() }));
+vi.mock("@/lib/db", async () => ({
+  ...await import("./rankings"),
+  listRankingAccounts,
+  getUserRoleByEmail: vi.fn(),
+}));
 vi.mock("./connection", () => ({ connectToDatabase: vi.fn() }));
 vi.mock("./models/player", () => ({
-  PlayerModel: { find: vi.fn(), updateMany: vi.fn(), bulkWrite: vi.fn() },
+  PlayerModel: { create: createPlayer, find: vi.fn(), updateMany: vi.fn(), bulkWrite: vi.fn() },
+}));
+vi.mock("./models/user-role", () => ({
+  UserRoleModel: { findOneAndUpdate: upsertRole },
 }));
 
 const session = {
@@ -24,6 +41,63 @@ beforeEach(() => {
   vi.mocked(PlayerModel.bulkWrite).mockImplementation(async (writes) =>
     ({ matchedCount: writes.length }) as Awaited<ReturnType<typeof PlayerModel.bulkWrite>>
   );
+});
+
+it("rolls back a failed player add and allows the same email to be retried", async () => {
+  const form = new FormData();
+  const email = "new-player@example.test";
+  form.set("name", "New Player");
+  form.set("email", email);
+  form.set("squad", "female");
+  const id = new Types.ObjectId();
+  const players: { _id: Types.ObjectId; name: string; email: string; squad: string; rankingPosition: number; isActive: boolean }[] = [];
+  const roles: string[] = [];
+  listRankingAccounts.mockImplementation(async () => players.map((player) => ({
+    ...player, id: String(player._id), isAdmin: false,
+  })));
+  createPlayer.mockImplementation(async (input) => {
+    const player = { ...(Array.isArray(input) ? input[0] : input), _id: id };
+    players.push(player);
+    return [player];
+  });
+  upsertRole.mockImplementation(({ email }) => ({
+    lean: async () => { roles.push(email); },
+  }));
+  vi.mocked(PlayerModel.find).mockReturnValue({
+    lean: async () => players,
+  } as unknown as ReturnType<typeof PlayerModel.find>);
+  vi.mocked(PlayerModel.bulkWrite).mockResolvedValueOnce(
+    { matchedCount: 0 } as Awaited<ReturnType<typeof PlayerModel.bulkWrite>>
+  );
+  session.withTransaction.mockImplementationOnce(async (fn) => {
+    const playerCount = players.length;
+    const roleCount = roles.length;
+    try {
+      await fn();
+    } catch (error) {
+      players.length = playerCount;
+      roles.length = roleCount;
+      throw error;
+    }
+  });
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await addPlayerAction(null, form)).toEqual(expect.objectContaining({
+      error: expect.stringMatching(/roster changed/i),
+    }));
+    expect(players).toEqual([]);
+    expect(roles).toEqual([]);
+    expect(createPlayer).toHaveBeenCalledWith([expect.objectContaining({ email })], { session });
+    expect(upsertRole).toHaveBeenCalledWith(
+      { email }, { $setOnInsert: { email, role: "player" } }, { upsert: true, session }
+    );
+    expect(PlayerModel.bulkWrite).toHaveBeenCalledWith(expect.anything(), { ordered: true, session });
+    expect(await addPlayerAction(null, form)).toMatchObject({ message: "Player added." });
+    expect(players).toHaveLength(1);
+    expect(roles).toEqual([email]);
+  } finally {
+    logged.mockRestore();
+  }
 });
 
 it("keeps the old squad at ranks 1 and 2 when a stale save is rejected after writes start", async () => {

@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAdmin } from "@/lib/auth";
 import {
-  createRankingPlayer,
-  ensurePlayerRole,
+  addRankedPlayer,
   getUserRoleByEmail,
   listRankingAccounts,
   saveRankingPositions,
@@ -13,7 +12,6 @@ import {
 import { RankingRosterChangedError } from "@/lib/db/rankings";
 import {
   buildPositionUpdates,
-  insertActivePlayer,
   moveActivePlayer,
   partitionRankingAccounts,
   reassignRankingPlayer,
@@ -145,7 +143,7 @@ export async function addPlayerAction(
       return { errors: validation.errors, values };
     }
 
-    const { name, email, position, squad } = validation.value;
+    const { email, squad } = validation.value;
     if (accounts.some((account) => account.email === email)) {
       return {
         errors: { email: "A player with that email already exists." },
@@ -156,38 +154,7 @@ export async function addPlayerAction(
       return { errors: { email: "Captains cannot be added to the active rankings." }, values };
     }
 
-    const highestPosition = accounts.reduce(
-      (highest, account) => Math.max(highest, account.rankingPosition),
-      0
-    );
-    const created = await createRankingPlayer({
-      name,
-      email,
-      squad,
-      rankingPosition: highestPosition + 1,
-      isActive: true,
-    });
-    await ensurePlayerRole(email);
-
-    const newAccount: RankingAccount = {
-      id: String(created._id),
-      name: created.name,
-      email: created.email,
-      squad,
-      rankingPosition: created.rankingPosition,
-      isActive: true,
-      isAdmin: false,
-    };
-    const nextActive = insertActivePlayer(partition.active, newAccount, position);
-
-    await saveRankingPositions(
-      [squad],
-      buildPositionUpdates({
-        active: nextActive,
-        inactive: partition.inactive,
-        admins: partition.admins,
-      })
-    );
+    await addRankedPlayer(validation.value, partition);
   } catch (error) {
     if (isDuplicateEmailError(error)) {
       return {
