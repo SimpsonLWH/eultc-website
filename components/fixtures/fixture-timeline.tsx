@@ -21,7 +21,7 @@ export default function FixtureTimeline({
         return (
           <li
             key={day.key}
-            className="grid gap-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-6"
+            className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-6"
           >
             <h3 className="flex items-baseline gap-2 self-start sm:sticky sm:top-28 sm:block">
               <span className="block text-base font-semibold text-club-950">
