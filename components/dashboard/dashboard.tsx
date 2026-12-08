@@ -46,7 +46,7 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
     ? await listPlayerResponses(user.playerId) : [];
   const answers = new Map(responses.map((response) => [String(response.fixtureId), response]));
   const visibleRows = rows.slice(0, PREVIEW_LIMIT);
-  const pendingCount = rank === undefined ? 0 : visibleRows.filter((fixture) =>
+  const pendingCount = rank === undefined ? 0 : rows.filter((fixture) =>
     isSignupOpen(fixture, now) && !answers.has(String(fixture._id))
   ).length;
   const matchday = next ? londonCalendarDay(next.date) : null;
