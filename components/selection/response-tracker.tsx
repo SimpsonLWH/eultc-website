@@ -91,7 +91,7 @@ export default function ResponseTracker({
                       <td className="px-4 py-3">
                         <AnswerLabel status={player.status} />
                       </td>
-                      <td className="max-w-xs px-4 py-3 text-slate-600">
+                      <td className="max-w-xs px-4 py-3 wrap-anywhere text-slate-600">
                         {player.note || "—"}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">
@@ -117,7 +117,7 @@ export default function ResponseTracker({
                     </div>
                     <AnswerLabel status={player.status} />
                   </div>
-                  <p className="mt-3 text-sm leading-5 text-slate-600">
+                  <p className="mt-3 text-sm leading-5 wrap-anywhere text-slate-600">
                     <span className="font-medium text-slate-700">Note:</span>{" "}
                     {player.note || "—"}
                   </p>
