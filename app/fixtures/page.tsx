@@ -5,6 +5,7 @@ import { connection } from "next/server";
 
 import FixtureTimeline from "@/components/fixtures/fixture-timeline";
 import { getCurrentUser } from "@/lib/auth";
+import { isSignupOpen } from "@/lib/dashboard/next-fixture";
 import { loadMemberFixtures } from "@/lib/matchweeks/load";
 
 // Session-gated route: opt out of instant-navigation validation (Next 16,
@@ -65,12 +66,14 @@ async function FixturesContent() {
       <FixtureSection
         emptyText="No upcoming fixtures yet."
         fixtures={upcoming}
+        now={now}
         showEditLink={isAdmin}
         title="Upcoming"
       />
       <FixtureSection
         emptyText="No past fixtures yet."
         fixtures={past}
+        now={now}
         showEditLink={isAdmin}
         title="Past"
       />
@@ -82,6 +85,7 @@ type FixtureSectionProps = {
   title: string;
   emptyText: string;
   fixtures: Awaited<ReturnType<typeof loadMemberFixtures>>;
+  now: Date;
   showEditLink: boolean;
 };
 
@@ -89,6 +93,7 @@ function FixtureSection({
   title,
   emptyText,
   fixtures,
+  now,
   showEditLink,
 }: FixtureSectionProps) {
   return (
@@ -109,7 +114,7 @@ function FixtureSection({
             gender: fixture.gender,
             teamNumber: fixture.teamNumber,
             availabilityDeadline: fixture.availabilityDeadline,
-            status: fixture.status,
+            status: fixture.status === "open" && !isSignupOpen(fixture, now) ? "closed" : fixture.status,
           }))}
           showEditLink={showEditLink}
         />
