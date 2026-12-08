@@ -1,5 +1,3 @@
-"use server";
-
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -15,7 +13,7 @@ import {
   AVAILABILITY_STATUSES,
   type AvailabilityStatus,
 } from "@/lib/db/models/availability-response";
-import { fixtureDetails, fixtureDetailsKey } from "@/lib/fixtures/changes";
+import { fixtureDetails, fixtureDetailsKey, type FixtureDetails } from "@/lib/fixtures/changes";
 
 // Return inline feedback so the player sees the result beside their answer controls.
 export type AvailabilityActionState = {
@@ -26,6 +24,8 @@ export type AvailabilityActionState = {
 
 // Recheck identity, roster, ranking, fixture state, and input on every server-action call.
 export async function saveAvailabilityAnswer(
+  fixtureId: string,
+  displayedDetails: FixtureDetails,
   _previousState: AvailabilityActionState,
   formData: FormData
 ): Promise<AvailabilityActionState> {
@@ -35,7 +35,6 @@ export async function saveAvailabilityAnswer(
     redirect("/auth/not-listed");
   }
 
-  const fixtureId = String(formData.get("fixtureId") ?? "").trim();
   const rawStatus = formData.get("status");
   const status =
     typeof rawStatus === "string"
@@ -89,8 +88,7 @@ export async function saveAvailabilityAnswer(
     fixtureId,
     status,
     note: note || null,
-    seenFixtureDetails: formData.get("displayedDetails") === fixtureDetailsKey(fixture)
-      ? fixtureDetails(fixture) : undefined,
+    seenFixtureDetails: displayedDetails,
   });
   revalidatePath("/matches");
   revalidatePath("/");
@@ -99,6 +97,7 @@ export async function saveAvailabilityAnswer(
 }
 
 export async function markFixtureChangesSeen(fixtureId: string, displayedDetails: string) {
+  "use server";
   const user = await requireUser();
   if (!user.playerId || !user.squad) return;
   const fixture = await getFixtureById(fixtureId);

@@ -2,7 +2,8 @@ import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
 import type { AvailabilityResponse } from "@/lib/db/models/availability-response";
 import type { Fixture } from "@/lib/db/models/fixture";
-import { fixtureDetailsKey } from "@/lib/fixtures/changes";
+import { saveAvailabilityAnswer, type AvailabilityActionState } from "@/app/availability/actions";
+import { fixtureDetails } from "@/lib/fixtures/changes";
 import { formatLondonDateTime } from "@/lib/fixtures/datetime";
 import { formatFixtureTitle } from "@/lib/fixtures/team-label";
 import FixtureResponseForm from "./fixture-response-form";
@@ -21,6 +22,12 @@ export default function FixtureResponseCard({
   savedResponse,
   locked,
 }: FixtureResponseCardProps) {
+  const displayedDetails = fixtureDetails(fixture);
+  async function saveAnswer(state: AvailabilityActionState, formData: FormData) {
+    "use server";
+    return saveAvailabilityAnswer(fixtureId, displayedDetails, state, formData);
+  }
+
   return (
     <Card>
       <div className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-start gap-3">
@@ -61,7 +68,7 @@ export default function FixtureResponseCard({
       ) : (
         <FixtureResponseForm
           fixtureId={fixtureId}
-          displayedDetails={fixtureDetailsKey(fixture)}
+          saveAnswer={saveAnswer}
           savedStatus={savedResponse?.status ?? null}
           savedNote={savedResponse?.note ?? ""}
         />
