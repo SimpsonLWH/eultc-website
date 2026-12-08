@@ -37,8 +37,10 @@ export type Matchweek<T extends MatchweekFixture = MatchweekFixture> = {
   fixtures: T[];
 };
 
+export type MatchweekSelectionTeam = SelectionTeam & { fixtureId: string };
+
 export type MatchweekSelection = {
-  result: SelectionResult;
+  result: Omit<SelectionResult, "teams"> & { teams: MatchweekSelectionTeam[] };
   /** Four ordered reserve slots after the selected teams. */
   reserves: SelectionReserve[];
   /** Distinct players with any response across the matchweek's fixtures. */
@@ -173,9 +175,10 @@ export function buildMatchweekSelection<
   }
 
   const selectedPlayerIds = new Set<string>();
-  const teams: SelectionTeam[] = input.matchweek.fixtures.map(
+  const teams: MatchweekSelectionTeam[] = input.matchweek.fixtures.map(
     (fixture) => {
-      const availableForFixture = statusByFixture.get(String(fixture._id));
+      const fixtureId = String(fixture._id);
+      const availableForFixture = statusByFixture.get(fixtureId);
       const eligible = sortedPlayers
         .filter(
           (player) =>
@@ -196,13 +199,13 @@ export function buildMatchweekSelection<
           };
         }
       );
-      return { teamNumber: fixture.teamNumber, slots };
+      return { fixtureId, teamNumber: fixture.teamNumber, slots };
     }
   );
 
   const selectedCount = selectedPlayerIds.size;
   const unfilledSlots = input.matchweek.fixtures.length * 4 - selectedCount;
-  const result: SelectionResult = {
+  const result: MatchweekSelection["result"] = {
     teams,
     incomplete: unfilledSlots > 0,
     unfilledSlots,

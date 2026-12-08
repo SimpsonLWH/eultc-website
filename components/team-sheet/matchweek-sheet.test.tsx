@@ -1,7 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { FixtureWithId } from "@/lib/selection/matchweek";
+import {
+  buildMatchweekSelection,
+  groupFixturesIntoMatchweeks,
+  type FixtureWithId,
+} from "@/lib/selection/matchweek";
 
 import MatchweekSheet, { type PlayerDirectory } from "./matchweek-sheet";
 
@@ -29,6 +33,37 @@ const playersById: PlayerDirectory = new Map(
 );
 
 describe("MatchweekSheet", () => {
+  it("renders and highlights the correct fixture when team numbers repeat", () => {
+    const second = { ...fixture, _id: "fixture-2", opponent: "Second Opponent" };
+    const [matchweek] = groupFixturesIntoMatchweeks([fixture, second]);
+    const selection = buildMatchweekSelection({
+      matchweek,
+      players: [...playersById].map(([id, player]) => ({
+        ...player,
+        id,
+        isActive: true,
+      })),
+      responses: [
+        { fixtureId: String(fixture._id), playerId: "player-1", status: "available" },
+        { fixtureId: second._id, playerId: "player-2", status: "available" },
+      ],
+    });
+    const html = renderToStaticMarkup(
+      <MatchweekSheet
+        currentPlayerId="player-1"
+        focusFixtureId={String(fixture._id)}
+        isAdmin={false}
+        matchweek={matchweek}
+        playersById={playersById}
+        selection={selection}
+      />
+    );
+
+    expect(html).toMatch(/ring-2 ring-club-600[^>]*>[\s\S]*?Preview Opponent[\s\S]*?Player 1/);
+    expect(html).toMatch(/Second Opponent[\s\S]*?Player 2/);
+    expect(html.match(/Second Opponent/g)).toHaveLength(1);
+  });
+
   it("shows a responded-player summary and four reserve slots", () => {
     const html = renderToStaticMarkup(
       <MatchweekSheet
@@ -45,6 +80,7 @@ describe("MatchweekSheet", () => {
           result: {
             teams: [
               {
+                fixtureId: String(fixture._id),
                 teamNumber: 1,
                 slots: [1, 2, 3, 4].map((seed) => ({
                   seed,
