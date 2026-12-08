@@ -89,13 +89,16 @@ export async function saveRankingPositions(
     return;
   }
 
-  // Shift everyone beyond the current maximum, then assign final unique ranks.
+  // Shift only the roster that the final writes are going to restore.
   const maxPosition = existingPlayers.reduce(
     (highest, player) => Math.max(highest, player.rankingPosition),
     0
   );
   const offset = maxPosition + updates.length + 1;
-  await PlayerModel.updateMany(scope, { $inc: { rankingPosition: offset } });
+  await PlayerModel.updateMany(
+    { ...scope, _id: { $in: existingPlayers.map((player) => player._id) } },
+    { $inc: { rankingPosition: offset } }
+  );
 
   const writes = updates.map((update) => ({
     updateOne: {
