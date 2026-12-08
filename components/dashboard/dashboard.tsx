@@ -2,276 +2,123 @@ import Link from "next/link";
 
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
-import DateTile from "@/components/fixtures/date-tile";
-import { ClockIcon, MapPinIcon } from "@/components/ui/icons";
 import type { CurrentUser } from "@/lib/auth";
-import {
-  listPlayerResponses,
-  listRankings,
-} from "@/lib/db";
+import { eligibleTeams } from "@/lib/availability/eligibility";
+import { isSignupOpen, selectNextEligibleFixture } from "@/lib/dashboard/next-fixture";
+import { listPlayerResponses, listRankings } from "@/lib/db";
+import type { AvailabilityStatus } from "@/lib/db/models/availability-response";
+import { formatLondonDate, formatLondonDateInput, formatLondonTime } from "@/lib/fixtures/datetime";
+import { formatFixtureTitle, formatTeamCode } from "@/lib/fixtures/team-label";
 import { loadMemberFixtures } from "@/lib/matchweeks/load";
-import {
-  isSignupOpen,
-  selectNextEligibleFixture,
-} from "@/lib/dashboard/next-fixture";
-import {
-  formatLondonDate,
-  formatLondonDateTime,
-  formatLondonTime,
-} from "@/lib/fixtures/datetime";
-import { formatTeamCode } from "@/lib/fixtures/team-label";
 import { matchesHref } from "@/lib/matchweeks/url";
-import DeadlineCountdown from "./deadline-countdown";
+import { SQUAD_LABELS } from "@/lib/rankings/squad";
 
-type DashboardProps = {
-  user: CurrentUser;
-};
+const PREVIEW_LIMIT = 5;
 
-// The signed-in home: what is next, have I answered, and where am I ranked.
-// Everything is read in this server component; no client-side fetch waterfall.
-export default async function Dashboard({ user }: DashboardProps) {
+export default async function Dashboard({ user }: { user: CurrentUser }) {
+  const now = new Date();
   const isAdmin = user.role === "admin";
   const [fixtures, rankings] = await Promise.all([
-    loadMemberFixtures(user, "upcoming"),
-    user.squad || isAdmin ? listRankings(user.squad ?? "male") : [],
+    loadMemberFixtures(user, "upcoming", now),
+    user.squad ? listRankings(user.squad) : [],
   ]);
-
-  const rank =
-    rankings.find((player) => player.id === user.playerId)?.rankingPosition ??
-    null;
-  const nextFixture = rank
-    ? selectNextEligibleFixture(fixtures.filter((fixture) => fixture.status !== "draft"), rank)
-    : null;
-  const responses = user.playerId
-    ? await listPlayerResponses(user.playerId)
-    : [];
-  const myAnswer =
-    nextFixture !== null
-      ? (responses.find(
-          (response) => String(response.fixtureId) === String(nextFixture._id)
-        ) ?? null)
-      : null;
-  const topFive = rankings.slice(0, 5);
+  const rank = rankings.find(({ id }) => id === user.playerId)?.rankingPosition;
+  const teams = eligibleTeams(rank ?? 0);
+  const ownTeam = teams.at(-1);
+  const published = fixtures.filter(({ status }) => status !== "draft" && status !== "cancelled");
+  const relevant = ownTeam !== undefined
+    ? published.filter(({ gender }) => gender === user.squad)
+    : isAdmin ? published : [];
+  const next = rank !== undefined
+    ? selectNextEligibleFixture(relevant, rank, now)
+    : relevant[0];
+  const week = next && formatLondonDateInput(next.date);
+  const rows = week ? relevant.filter((fixture) =>
+    (ownTeam === undefined || teams.includes(fixture.teamNumber)) &&
+    formatLondonDateInput(fixture.date) === week
+  ).sort((a, b) =>
+    Number(b.teamNumber === ownTeam) - Number(a.teamNumber === ownTeam) ||
+    a.date.getTime() - b.date.getTime() || a.teamNumber - b.teamNumber
+  ) : [];
+  const responses = rows.length && user.playerId && rank !== undefined
+    ? await listPlayerResponses(user.playerId) : [];
+  const answers = new Map(responses.map(({ fixtureId, status }) => [String(fixtureId), status]));
 
   return (
-    <div className="space-y-7">
+    <div className="mx-auto max-w-2xl space-y-4">
       <header>
-        <p className="text-xs font-semibold uppercase text-club-700">
-          Matchweek
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold text-club-950 sm:text-3xl">
-          Your week
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Next fixture, your availability and your ranking at a glance.
-        </p>
+        <h1 className="text-2xl font-semibold text-club-950 sm:text-3xl">Home</h1>
+        <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <div className="flex gap-1.5">
+            <dt className="text-muted">Squad</dt>
+            <dd className="font-semibold">{user.squad ? SQUAD_LABELS[user.squad] : isAdmin ? "Both squads" : "Not assigned"}</dd>
+          </div>
+          <div className="flex gap-1.5">
+            <dt className="text-muted">Team</dt>
+            <dd className="font-semibold">{ownTeam && user.squad ? formatTeamCode(user.squad, ownTeam) : "Not assigned"}</dd>
+          </div>
+          <div className="flex gap-1.5">
+            <dt className="text-muted">Rank</dt>
+            <dd className="font-semibold">{rank === undefined ? "Not ranked" : `#${rank} of ${rankings.length}`}</dd>
+          </div>
+        </dl>
       </header>
 
-      <section aria-label="Next fixture">
-        <Card>
-          {nextFixture ? (
-            <div className="flex gap-4 sm:gap-5">
-              <DateTile date={nextFixture.date} />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase text-club-700">
-                  Next fixture
-                </p>
-                <h2 className="mt-1 text-xl font-semibold text-club-950 sm:text-2xl">
-                  {formatTeamCode(nextFixture.gender, nextFixture.teamNumber)}{" "}
-                  vs {nextFixture.opponent}
-                </h2>
-                <ul className="mt-3 space-y-1.5 text-sm text-muted">
-                  <li className="flex items-center gap-2">
-                    <ClockIcon className="size-4 shrink-0" />
-                    {formatLondonDate(nextFixture.date)} · Kick-off{" "}
-                    {formatLondonTime(nextFixture.date)}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <MapPinIcon className="size-4 shrink-0" />
-                    <span className="min-w-0 truncate">{nextFixture.venue}</span>
-                  </li>
-                </ul>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Badge
-                    variant={
-                      nextFixture.homeOrAway === "home" ? "club" : "neutral"
-                    }
-                  >
-                    {nextFixture.homeOrAway === "home" ? "Home" : "Away"}
-                  </Badge>
-                  <Badge variant={isSignupOpen(nextFixture) ? "club" : "neutral"}>
-                    {isSignupOpen(nextFixture)
-                      ? "Signup open"
-                      : "Signup closed"}
-                  </Badge>
-                </div>
-              </div>
+      <Card>
+        <section aria-labelledby="home-matchweek">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="home-matchweek" className="text-lg font-semibold text-club-950">Next matchweek</h2>
+              {next ? <p className="mt-0.5 text-sm text-muted">{formatLondonDate(next.date)}</p> : null}
             </div>
+            <Link
+              href={matchesHref(week || undefined)}
+              className="inline-flex min-h-11 items-center rounded-control squircle bg-club-700 px-4 text-sm font-semibold text-white hover:bg-club-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
+            >
+              Open Matches
+            </Link>
+          </div>
+          {rows.length ? (
+            <>
+              <ul aria-label="Upcoming fixtures" className="mt-3 divide-y divide-line border-t border-line">
+                {rows.slice(0, PREVIEW_LIMIT).map((fixture) => {
+                  const status = availabilityLabel(isSignupOpen(fixture, now), answers.get(String(fixture._id)), rank !== undefined);
+                  return (
+                    <li key={String(fixture._id)} className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-2 py-2.5">
+                      <div className="min-w-0 wrap-anywhere">
+                        <p className="text-sm font-semibold text-club-950">{formatFixtureTitle(fixture)}</p>
+                        <p className="text-xs leading-5 text-muted">
+                          {formatLondonTime(fixture.date)} · {fixture.homeOrAway === "home" ? "Home" : "Away"} · {fixture.venue}
+                        </p>
+                      </div>
+                      <Badge className="justify-center text-center" variant={status === "Available" || status === "Signup open" ? "club" : "neutral"}>
+                        {status}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+              {rows.length > PREVIEW_LIMIT ? <p className="mt-2 text-sm text-muted">+{rows.length - PREVIEW_LIMIT} more in Matches</p> : null}
+            </>
           ) : (
-            <EmptyBlock
-              title="No upcoming fixtures"
-              description={
-                rank
-                  ? "Your next fixture appears here once the captains publish the schedule."
-                  : isAdmin
-                    ? "Captains manage fixtures from the Fixtures tab."
-                    : "Fixtures appear here once a captain adds this account to the active player rankings."
-              }
-            />
-          )}
-          {nextFixture ? (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <div>
-                <DeadlineCountdown
-                  deadline={nextFixture.availabilityDeadline.toISOString()}
-                  open={isSignupOpen(nextFixture)}
-                />
-                <p className="mt-0.5 text-xs text-muted">
-                  Closes{" "}
-                  {formatLondonDateTime(nextFixture.availabilityDeadline)}
-                </p>
-              </div>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-control squircle bg-club-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-club-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
-                href={matchesHref(nextFixture.date)}
-              >
-                {isSignupOpen(nextFixture)
-                  ? "Set availability"
-                  : "View availability"}
-              </Link>
-            </div>
-          ) : null}
-        </Card>
-      </section>
-
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <section aria-label="My availability">
-          <Card>
-            <h2 className="text-lg font-semibold text-club-950">
-              My availability
-            </h2>
-            {nextFixture ? (
-              myAnswer ? (
-                <p className="mt-2 text-sm leading-6 text-ink">
-                  You&rsquo;re <strong>{myAnswer.status}</strong> for{" "}
-                  {nextFixture.opponent}.
-                </p>
+            <div className="mt-3 border-t border-line pt-3 text-sm">
+              {rank === undefined && !isAdmin ? (
+                <p className="text-muted">Your team and fixtures appear once a captain adds you to the rankings.</p>
               ) : (
-                <p className="mt-2 text-sm leading-6 text-muted">
-                  You haven&rsquo;t answered for {nextFixture.opponent} yet.
-                </p>
-              )
-            ) : (
-              <p className="mt-2 text-sm leading-6 text-muted">
-                {rank
-                  ? "Answer when a fixture is announced."
-                  : isAdmin
-                    ? "Captain accounts are outside the player availability list."
-                    : "Availability opens once a captain adds this account to the active player rankings."}
-              </p>
-            )}
-            {rank ? (
-              <Link
-                className="mt-4 inline-block text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
-                href={matchesHref(nextFixture?.date)}
-              >
-                {myAnswer ? "Change your answer" : "Answer availability"}
-              </Link>
-            ) : null}
-          </Card>
-        </section>
-
-        <section aria-label="My rank">
-          <Card>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="text-lg font-semibold text-club-950">My rank</h2>
-              {rank ? (
-                <Badge variant="club">
-                  #{rank} of {rankings.length}
-                </Badge>
-              ) : (
-                <Badge>Not ranked</Badge>
+                <p className="font-medium text-club-950">No upcoming fixtures</p>
               )}
             </div>
-            {rank ? (
-              <p className="mt-2 text-sm leading-6 text-ink">
-                Top of the list:
-              </p>
-            ) : (
-              <p className="mt-2 text-sm leading-6 text-muted">
-                {isAdmin
-                  ? "Captain accounts are kept outside the player rankings."
-                  : "Your ranking appears here once a captain adds you to the list."}
-              </p>
-            )}
-            {topFive.length > 0 ? (
-              <ol className="mt-3 space-y-1.5">
-                {topFive.map((account) => (
-                  <li
-                    key={account.id}
-                    className="flex items-center justify-between gap-3 text-sm"
-                  >
-                    <span className="min-w-0 truncate text-ink">
-                      {account.name}
-                    </span>
-                    <span className="shrink-0 text-xs font-semibold text-muted">
-                      #{account.rankingPosition}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="mt-2 text-sm leading-6 text-muted">
-                No players are ranked yet.
-              </p>
-            )}
-            <Link
-              className="mt-4 inline-block text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
-              href="/rankings"
-            >
-              View rankings
-            </Link>
-          </Card>
+          )}
         </section>
-      </div>
-
-      {isAdmin ? (
-        <section aria-label="Captain tools">
-          <Card>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-club-950">
-                  Captain tools
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  Manage paid members, registration, accounts and selection.
-                </p>
-              </div>
-              <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-control squircle bg-club-700 px-4 text-sm font-semibold text-white hover:bg-club-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
-                href="/members"
-              >
-                Manage members
-              </Link>
-            </div>
-          </Card>
-        </section>
-      ) : null}
+      </Card>
     </div>
   );
 }
 
-function EmptyBlock({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-control squircle bg-surface-muted p-5 text-center">
-      <h2 className="font-semibold text-club-950">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-muted">{description}</p>
-    </div>
-  );
+function availabilityLabel(open: boolean, answer: AvailabilityStatus | undefined, ranked: boolean) {
+  if (!open) return "Signup closed";
+  if (!ranked) return "Signup open";
+  if (answer === "available") return "Available";
+  if (answer === "unavailable") return "Unavailable";
+  return "Not answered";
 }

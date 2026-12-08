@@ -13,6 +13,24 @@ const baseProps = {
 
 type IconProps = SVGProps<SVGSVGElement>;
 
+export function HomeIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-6h4v6" />
+    </svg>
+  );
+}
+
+export function MoreIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </svg>
+  );
+}
+
 export function CalendarCheckIcon(props: IconProps) {
   return (
     <svg {...baseProps} {...props}>
