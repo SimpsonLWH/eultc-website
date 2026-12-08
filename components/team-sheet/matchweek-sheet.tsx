@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
-import { formatTeamLabel } from "@/lib/fixtures/team-label";
+import { formatTeamCode, formatTeamLabel } from "@/lib/fixtures/team-label";
 import { SEEDS_PER_TEAM } from "@/lib/selection/build-selection";
 import type {
   FixtureWithId,
@@ -49,7 +49,7 @@ export default function MatchweekSheet({
   } = selection;
   const capacity = matchweek.fixtures.length * SEEDS_PER_TEAM;
   const teamLabels = matchweek.fixtures
-    .map((fixture) => formatTeamLabel(fixture.gender, fixture.teamNumber))
+    .map((fixture) => formatTeamCode(fixture.gender, fixture.teamNumber))
     .join(" · ");
   const fixturesById = new Map(
     matchweek.fixtures.map((fixture) => [String(fixture._id), fixture])
@@ -72,7 +72,7 @@ export default function MatchweekSheet({
       (slot) => slot.playerId === null
     ).length;
     return [
-      `${formatTeamLabel(fixture.gender, fixture.teamNumber)} has ${unfilled} unfilled ${unfilled === 1 ? "slot" : "slots"}`,
+      `${formatTeamCode(fixture.gender, fixture.teamNumber)}: ${unfilled} unfilled`,
     ];
   });
 

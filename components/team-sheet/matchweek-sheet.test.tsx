@@ -61,8 +61,10 @@ describe("MatchweekSheet", () => {
 
     expect(html).toMatch(/ring-2 ring-club-600[^>]*>[\s\S]*?Preview Opponent[\s\S]*?Player 1/);
     expect(html).toMatch(/Second Opponent[\s\S]*?Player 2/);
-    expect(html.match(/Second Opponent/g)).toHaveLength(1);
+    expect(html.match(/>M1 vs Second Opponent<\/h2>/g)).toHaveLength(1);
     expect(html).not.toContain("Wed 4 Nov");
+    expect(html).toContain("M1 vs Preview Opponent");
+    expect(html).toContain("M1 vs Second Opponent");
   });
 
   it("shows both captain actions in an incomplete team summary", () => {
@@ -83,7 +85,7 @@ describe("MatchweekSheet", () => {
       />
     );
 
-    expect(html).toMatch(/role="status"[^>]*>[^<]*3 unfilled slots[^<]*<\/p><div[^>]*><a[^>]*href="\/selection"[^>]*>Open response tracker<\/a><a[^>]*href="\/selection"[^>]*>Open Selection<\/a>/);
+    expect(html).toMatch(/role="status"[^>]*>[^<]*M1: 3 unfilled[^<]*<\/p><div[^>]*><a[^>]*href="\/selection"[^>]*>Open response tracker<\/a><a[^>]*href="\/selection"[^>]*>Open Selection<\/a>/);
   });
 
   it("shows a responded-player summary and four reserve slots", () => {

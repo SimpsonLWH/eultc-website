@@ -3,7 +3,7 @@ import Card from "@/components/ui/card";
 import type { AvailabilityResponse } from "@/lib/db/models/availability-response";
 import type { Fixture } from "@/lib/db/models/fixture";
 import { formatLondonDateTime } from "@/lib/fixtures/datetime";
-import { formatTeamLabel } from "@/lib/fixtures/team-label";
+import { formatFixtureTitle } from "@/lib/fixtures/team-label";
 import FixtureResponseForm from "./fixture-response-form";
 
 type FixtureResponseCardProps = {
@@ -22,21 +22,21 @@ export default function FixtureResponseCard({
 }: FixtureResponseCardProps) {
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-start gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase text-muted">
             {formatLondonDateTime(fixture.date)}
           </p>
-          <h2 className="mt-1 text-lg font-semibold text-club-950">{fixture.opponent}</h2>
-          <p className="mt-1 text-sm text-muted">{fixture.venue}</p>
+          <h2 className="mt-1 text-lg font-semibold break-words text-club-950">{formatFixtureTitle(fixture)}</h2>
+          <p className="mt-1 text-sm break-words text-muted">{fixture.venue}</p>
         </div>
-        <Badge variant={fixture.homeOrAway === "home" ? "club" : "neutral"}>
+        <Badge className="justify-center" variant={fixture.homeOrAway === "home" ? "club" : "neutral"}>
           {fixture.homeOrAway === "home" ? "Home" : "Away"}
         </Badge>
       </div>
 
       <p className="mt-4 text-sm leading-6 text-muted">
-        {formatTeamLabel(fixture.gender, fixture.teamNumber)} · Signup closes{" "}
+        Signup closes{" "}
         {formatLondonDateTime(fixture.availabilityDeadline)}
       </p>
 

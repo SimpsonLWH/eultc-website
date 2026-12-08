@@ -68,6 +68,7 @@ describe("signup deadline", () => {
     await stream.allReady;
     const html = await new Response(stream).text();
     expect(html).toContain("Signup has closed");
+    expect(html).toContain("M1 vs Preview Opponent");
     expect(html).not.toContain("opening time has not been set");
     expect(html).not.toContain('name="status"');
   });
