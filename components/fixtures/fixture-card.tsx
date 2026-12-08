@@ -34,8 +34,8 @@ export default function FixtureCard({
 }: FixtureCardProps) {
   const deadlineLabel = {
     open: "Signup closes",
-    closed: "Signup deadline:",
-    draft: "Planned deadline:",
+    closed: "Signup closed",
+    draft: "Draft · closes",
     cancelled: null,
   }[fixture.status];
   return (
