@@ -58,6 +58,12 @@ export async function ensurePlayerRole(email: string) {
   ).lean();
 }
 
+export class RankingRosterChangedError extends Error {
+  constructor() {
+    super("The squad roster changed while saving. Reload rankings and try again.");
+  }
+}
+
 /**
  * Rewrite all player positions in two phases so the unique index is safe.
  *
@@ -66,23 +72,29 @@ export async function ensurePlayerRole(email: string) {
  */
 export async function saveRankingPositions(
   squads: Squad[],
-  updates: RankingPositionUpdate[]
+  updates: RankingPositionUpdate[],
+  transfer?: { playerId: string; from: Squad }
 ): Promise<void> {
   await connectToDatabase();
 
   const scope = { squad: { $in: squads } };
   const existingPlayers = await PlayerModel.find(
     scope,
-    { _id: 1, rankingPosition: 1 }
+    { _id: 1, squad: 1, rankingPosition: 1 }
   ).lean();
 
   if (existingPlayers.length !== updates.length) {
-    throw new Error("Ranking save must include every player account.");
+    throw new RankingRosterChangedError();
   }
 
-  const existingIds = new Set(existingPlayers.map((player) => String(player._id)));
-  if (updates.some((update) => !existingIds.delete(update.id) || !squads.includes(update.squad))) {
-    throw new Error("Ranking save contains an invalid player or squad.");
+  const existingSquads = new Map(existingPlayers.map((player) => [String(player._id), player.squad]));
+  const expectedSquad = (update: RankingPositionUpdate) =>
+    transfer?.playerId === update.id ? transfer.from : update.squad;
+  for (const update of updates) {
+    if (!squads.includes(update.squad) || existingSquads.get(update.id) !== expectedSquad(update)) {
+      throw new RankingRosterChangedError();
+    }
+    existingSquads.delete(update.id);
   }
 
   if (updates.length === 0) {
@@ -95,31 +107,40 @@ export async function saveRankingPositions(
     0
   );
   const offset = maxPosition + updates.length + 1;
-  await PlayerModel.updateMany(
-    { ...scope, _id: { $in: existingPlayers.map((player) => player._id) } },
-    { $inc: { rankingPosition: offset } }
-  );
+  for (const squad of squads) {
+    const ids = existingPlayers.filter((player) => player.squad === squad).map((player) => player._id);
+    if (ids.length) {
+      await PlayerModel.updateMany(
+        { squad, _id: { $in: ids } },
+        { $inc: { rankingPosition: offset } }
+      );
+    }
+  }
 
   const writes = updates.map((update) => ({
     updateOne: {
-      filter: { _id: update.id },
+      filter: { _id: update.id, squad: expectedSquad(update) },
       update: {
         $set: {
-          squad: update.squad,
+          ...(transfer?.playerId === update.id ? { squad: update.squad } : {}),
           rankingPosition: update.rankingPosition,
           isActive: update.isActive,
         },
       },
     },
   }));
+  let result;
   try {
-    await PlayerModel.bulkWrite(writes, { ordered: true });
+    result = await PlayerModel.bulkWrite(writes, { ordered: true });
   } catch (error) {
     // A single retry repairs a transient write failure after the temporary shift.
     try {
-      await PlayerModel.bulkWrite(writes, { ordered: true });
+      result = await PlayerModel.bulkWrite(writes, { ordered: true });
     } catch {
       throw error;
     }
+  }
+  if (result.matchedCount !== writes.length) {
+    throw new RankingRosterChangedError();
   }
 }
