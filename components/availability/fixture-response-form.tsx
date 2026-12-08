@@ -4,13 +4,11 @@ import { useActionState } from "react";
 
 import Button from "@/components/ui/button";
 import type { AvailabilityStatus } from "@/lib/db/models/availability-response";
-import {
-  saveAvailabilityAnswer,
-  type AvailabilityActionState,
-} from "@/app/availability/actions";
+import type { AvailabilityActionState } from "@/app/availability/actions";
 
 type FixtureResponseFormProps = {
   fixtureId: string;
+  saveAnswer: (state: AvailabilityActionState, formData: FormData) => Promise<AvailabilityActionState>;
   savedStatus: AvailabilityStatus | null;
   savedNote: string;
 };
@@ -18,18 +16,18 @@ type FixtureResponseFormProps = {
 // Use pressed buttons for one-tap answers while keeping form status accessible by keyboard.
 export default function FixtureResponseForm({
   fixtureId,
+  saveAnswer,
   savedStatus,
   savedNote,
 }: FixtureResponseFormProps) {
   const [state, formAction, pending] = useActionState<
     AvailabilityActionState,
     FormData
-  >(saveAvailabilityAnswer, null);
+  >(saveAnswer, null);
   const currentStatus = state?.status ?? savedStatus;
 
   return (
     <form action={formAction} className="space-y-2">
-      <input type="hidden" name="fixtureId" value={fixtureId} />
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-ink">Can you play?</legend>
         <div className="grid grid-cols-2 gap-3">

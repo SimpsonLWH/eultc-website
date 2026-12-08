@@ -1,5 +1,6 @@
 import { isSignupOpen } from "@/lib/dashboard/next-fixture";
 import { listPlayerResponses } from "@/lib/db";
+import { unseenFixtureChanges } from "@/lib/fixtures/changes";
 import { loadFixtureSelectionData, loadMemberFixtures } from "@/lib/matchweeks/load";
 import { resolveMemberAvailability } from "@/lib/matchweeks/member-availability";
 import { resolveMatchweekDay, type MatchweekViewer } from "@/lib/matchweeks/query";
@@ -54,6 +55,11 @@ export async function loadDisplayMatchweek(
   const display = day && await buildDisplayMatchweek(viewer, day, now);
   const visibleIds = new Set(display?.availability?.entries.map(({ fixture }) => String(fixture._id)));
   const savedByFixture = new Map(saved.map((response) => [String(response.fixtureId), response]));
+  const changedFixtures = fixtures.flatMap((fixture) => {
+    const id = String(fixture._id);
+    const changes = unseenFixtureChanges(fixture, savedByFixture.get(id));
+    return changes.length ? [{ fixture, changes }] : [];
+  });
   const lockedResponses = fixtures.flatMap((fixture) => {
     const id = String(fixture._id);
     const response = savedByFixture.get(id);
@@ -61,7 +67,7 @@ export async function loadDisplayMatchweek(
       ? [{ fixture, response }] : [];
   });
 
-  return { display, lockedResponses };
+  return { display, lockedResponses, changedFixtures };
 }
 
 async function buildDisplayMatchweek(

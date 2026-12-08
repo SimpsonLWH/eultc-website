@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import FixtureChangeNotice from "@/components/availability/fixture-change-notice";
 import FixtureResponseCard from "@/components/availability/fixture-response-card";
 import MatchweekSheet from "@/components/team-sheet/matchweek-sheet";
 import Card from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
 import { formatLondonDate } from "@/lib/fixtures/datetime";
+import { formatFixtureTitle } from "@/lib/fixtures/team-label";
 import { matchesHref } from "@/lib/matchweeks/url";
 import { loadDisplayMatchweek } from "@/lib/team-sheet/load";
 
@@ -36,7 +38,23 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
   if (!isAdmin && !user.playerId) redirect("/auth/not-listed");
 
   const { week } = await searchParams;
-  const { display, lockedResponses } = await loadDisplayMatchweek(user, week);
+  const { display, lockedResponses, changedFixtures } = await loadDisplayMatchweek(user, week);
+  const changes = changedFixtures.length > 0 ? (
+    <section aria-labelledby="fixture-updates" className="space-y-2">
+      <h2 id="fixture-updates" className="font-semibold text-club-950">Fixture updates</h2>
+      <ul className="divide-y divide-line">
+        {changedFixtures.map(({ fixture, changes }) => {
+          const fixtureId = String(fixture._id);
+          return (
+            <li key={fixtureId} className="space-y-1 py-2">
+              <Link href={matchesHref(fixture.date)} className={linkClass}>{formatFixtureTitle(fixture)}</Link>
+              <FixtureChangeNotice fixtureId={fixtureId} fixture={fixture} changes={changes} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ) : null;
   const history = lockedResponses.length > 0 ? (
     <details className="space-y-4 rounded-surface squircle border border-line bg-surface p-4">
       <summary className="cursor-pointer font-semibold text-club-700">Your locked responses</summary>
@@ -51,6 +69,7 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
   if (!display) {
     return (
       <>
+        {changes}
         <Card>
           <h2 className="font-semibold text-club-950">
             {week === undefined ? "No matchweeks yet" : "Matchweek unavailable"}
@@ -76,6 +95,8 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
           {nextWeek ? <Link className={linkClass} href={matchesHref(nextWeek)}>Next week →</Link> : null}
         </nav>
       </div>
+
+      {changes}
 
       {availability?.state === "ineligible" ? (
         <Card><p>You’re not eligible for any fixtures this matchweek.</p></Card>

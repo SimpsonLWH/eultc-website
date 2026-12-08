@@ -1,5 +1,7 @@
 import mongoose, { type QueryFilter } from "mongoose";
 
+import { fixtureDetails } from "@/lib/fixtures/changes";
+
 import { connectToDatabase } from "./connection";
 import {
   FixtureModel,
@@ -79,9 +81,19 @@ export async function updateFixture(id: string, input: Partial<FixtureInput>) {
   if (!mongoose.isValidObjectId(id)) {
     return null;
   }
-  return FixtureModel.findByIdAndUpdate(
-    id,
-    { $set: input },
-    { new: true, runValidators: true }
-  ).lean();
+  for (;;) {
+    const fixture = await FixtureModel.findById(id).lean();
+    if (!fixture) return null;
+    const previous = fixtureDetails(fixture);
+    const detailChange = (input.opponent !== undefined && input.opponent.trim() !== previous.opponent) ||
+      (input.date !== undefined && input.date.getTime() !== previous.date.getTime()) ||
+      (input.venue !== undefined && input.venue.trim() !== previous.venue);
+    const captureOriginal = detailChange && !fixture.originalDetails;
+    const updated = await FixtureModel.findOneAndUpdate(
+      { _id: id, ...previous, ...(captureOriginal ? { originalDetails: null } : {}) },
+      { $set: captureOriginal ? { ...input, originalDetails: previous } : input },
+      { returnDocument: "after", runValidators: true }
+    ).lean();
+    if (updated) return updated;
+  }
 }
