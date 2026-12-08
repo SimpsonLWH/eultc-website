@@ -1,5 +1,7 @@
 import mongoose, { type QueryFilter } from "mongoose";
 
+import { formatLondonDateInput, londonWallTimeToUtc } from "@/lib/fixtures/datetime";
+
 import { connectToDatabase } from "./connection";
 import {
   FixtureModel,
@@ -55,6 +57,28 @@ export async function listFixtures(
       .lean();
   }
   return FixtureModel.find(filter).sort({ date: 1 }).lean();
+}
+
+export async function listPublicNextMatchdayFixtures(now: Date) {
+  await connectToDatabase();
+  const status = { $nin: ["draft", "cancelled"] } as const;
+  const next = await FixtureModel.findOne({ status, date: { $gte: now } })
+    .sort({ date: 1 })
+    .select({ _id: 0, date: 1 })
+    .lean<Pick<Fixture, "date">>();
+  if (!next) return [];
+
+  const day = formatLondonDateInput(next.date);
+  const following = new Date(`${day}T00:00:00Z`);
+  following.setUTCDate(following.getUTCDate() + 1);
+  const start = londonWallTimeToUtc(day, "00:00");
+  const end = londonWallTimeToUtc(following.toISOString().slice(0, 10), "00:00");
+  if (!start || !end) return [];
+
+  return FixtureModel.find({ status, date: { $gte: start, $lt: end } })
+    .sort({ date: 1 })
+    .select({ _id: 0, date: 1, status: 1, gender: 1, teamNumber: 1, opponent: 1, venue: 1, homeOrAway: 1 })
+    .lean<Pick<Fixture, "date" | "status" | "gender" | "teamNumber" | "opponent" | "venue" | "homeOrAway">[]>();
 }
 
 // Invalid ObjectIds are treated as not-found rather than thrown as cast errors.

@@ -8,6 +8,7 @@ export {
   createFixture,
   getFixtureById,
   listFixtures,
+  listPublicNextMatchdayFixtures,
   updateFixture,
   type FixtureInput,
   type FixtureScope,

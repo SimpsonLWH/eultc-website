@@ -1,4 +1,4 @@
-import { getFixtureById, listFixtures, listRankings, listResponsesForFixtures } from "@/lib/db";
+import { getFixtureById, listFixtures, listPublicNextMatchdayFixtures, listRankings, listResponsesForFixtures } from "@/lib/db";
 import type { FixtureScope } from "@/lib/db/fixtures";
 import type { Squad } from "@/lib/rankings/squad";
 import type { FixtureWithId } from "@/lib/selection/matchweek";
@@ -35,7 +35,7 @@ export async function loadMemberMatchweek(
 }
 
 export async function loadPublicNextMatchweek(now = new Date()) {
-  return summarizeNextMatchweek(await listFixtures("all", { now }), now);
+  return summarizeNextMatchweek(await listPublicNextMatchdayFixtures(now), now);
 }
 
 export async function loadFixtureSelectionData(fixtures: Pick<FixtureWithId, "_id" | "gender">[]) {
