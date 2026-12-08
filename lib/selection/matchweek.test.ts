@@ -419,6 +419,18 @@ describe("resolveDisplayMatchweek", () => {
     expect(resolved?.fixtures[0].date).toEqual(new Date("2026-10-28T14:00:00.000Z"));
   });
 
+  it("falls back to the group with the latest kickoff on a completed matchday", () => {
+    const groups = groupFixturesIntoMatchweeks([
+      makeFixture("male", 1, new Date("2026-11-04T13:00:00.000Z")),
+      makeFixture("female", 1, new Date("2026-11-04T16:00:00.000Z")),
+      makeFixture("male", 2, new Date("2026-11-04T18:00:00.000Z")),
+    ]);
+
+    const resolved = resolveDisplayMatchweek(groups, new Date("2026-11-04T20:00:00.000Z"));
+
+    expect(resolved?.key).toBe("2026-11-04|male");
+  });
+
   it("returns null when there are no matchweeks", () => {
     expect(resolveDisplayMatchweek([], new Date("2026-11-05T12:00:00.000Z"))).toBeNull();
   });

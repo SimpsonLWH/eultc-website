@@ -31,6 +31,16 @@ const lateFixture = {
   date: late,
   gender: "female",
 } as const;
+const lateResponse = {
+  _id: new Types.ObjectId(),
+  __v: 0,
+  fixtureId: lateFixture._id,
+  playerId: new Types.ObjectId(),
+  status: "available",
+  note: null,
+  createdAt: early,
+  updatedAt: early,
+} as const;
 
 describe("loadDisplayMatchweek", () => {
   beforeEach(() => {
@@ -38,18 +48,7 @@ describe("loadDisplayMatchweek", () => {
     vi.setSystemTime(new Date("2026-10-24T22:00:00.000Z"));
     vi.mocked(listFixtures).mockResolvedValue([fixture, lateFixture]);
     vi.mocked(listResponsesForFixtures).mockImplementation(async (ids) =>
-      ids.includes(String(lateFixture._id))
-        ? [{
-            _id: new Types.ObjectId(),
-            __v: 0,
-            fixtureId: lateFixture._id,
-            playerId: new Types.ObjectId(),
-            status: "available",
-            note: null,
-            createdAt: early,
-            updatedAt: early,
-          }]
-        : []
+      ids.includes(String(lateFixture._id)) ? [lateResponse] : []
     );
   });
 
@@ -71,18 +70,30 @@ describe("loadDisplayMatchweek", () => {
     expect((await loadDisplayMatchweek())?.lastPlayed).toBe(false);
   });
 
-  it("uses the next actual kickoff when neither same-day group has responses", async () => {
+  it.each([
+    { scenario: "neither group has responses", withResponses: false },
+    { scenario: "both groups have responses", withResponses: true },
+  ])("uses the next actual kickoff when $scenario", async ({ withResponses }) => {
     vi.setSystemTime(new Date("2026-10-25T14:00:00.000Z"));
-    vi.mocked(listResponsesForFixtures).mockResolvedValue([]);
+    const eveningFixture = {
+      ...fixture,
+      _id: new Types.ObjectId(),
+      date: new Date("2026-10-25T18:00:00.000Z"),
+      teamNumber: 2,
+    };
+    const responses = withResponses
+      ? [
+          lateResponse,
+          { ...lateResponse, _id: new Types.ObjectId(), fixtureId: eveningFixture._id },
+        ]
+      : [];
+    vi.mocked(listResponsesForFixtures).mockImplementation(async (ids) =>
+      responses.filter((response) => ids.includes(String(response.fixtureId)))
+    );
     vi.mocked(listFixtures).mockResolvedValue([
       { ...fixture, date: new Date("2026-10-25T13:00:00.000Z") },
       lateFixture,
-      {
-        ...fixture,
-        _id: new Types.ObjectId(),
-        date: new Date("2026-10-25T18:00:00.000Z"),
-        teamNumber: 2,
-      },
+      eveningFixture,
     ]);
 
     expect((await loadDisplayMatchweek())?.matchweek.key).toBe("2026-10-25|female");

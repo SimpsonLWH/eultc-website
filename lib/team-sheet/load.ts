@@ -16,8 +16,8 @@ export type DisplayMatchweek = {
 /**
  * The matchweek the live sheet shows: the next upcoming one, falling back to
  * the most recent past one. When several matchweeks share the resolved date
- * (for example men's and women's fixtures the same day), prefer the group
- * that has responses so a live week surfaces first.
+ * (for example men's and women's fixtures the same day), prefer a group
+ * with responses, using kickoff order when response presence is tied.
  */
 export async function loadDisplayMatchweek(): Promise<DisplayMatchweek | null> {
   const fixtures = await listFixtures("all");
@@ -30,13 +30,16 @@ export async function loadDisplayMatchweek(): Promise<DisplayMatchweek | null> {
 
   const date = formatLondonDateInput(resolved.date);
   const lastPlayed = isMatchweekPast(resolved, now);
-  const sameDate = matchweeks.filter(
+  const sameDateAlternatives = matchweeks.filter(
     (group) =>
+      group !== resolved &&
       formatLondonDateInput(group.date) === date &&
       isMatchweekPast(group, now) === lastPlayed
   );
   const preferred =
-    sameDate.length > 1 ? ((await firstWithResponses(sameDate)) ?? resolved) : resolved;
+    sameDateAlternatives.length > 0
+      ? ((await firstWithResponses([resolved, ...sameDateAlternatives])) ?? resolved)
+      : resolved;
 
   return {
     matchweek: preferred,

@@ -243,16 +243,23 @@ export function resolveDisplayMatchweek<T extends MatchweekFixture>(
   const nowMillis = now.getTime();
   let nextMatchweek: Matchweek<T> | null = null;
   let nextKickoff = Infinity;
+  let lastMatchweek: Matchweek<T> | null = null;
+  let lastKickoff = -Infinity;
 
   for (const group of matchweeks) {
     for (const fixture of group.fixtures) {
       const kickoff = fixture.date.getTime();
-      if (kickoff >= nowMillis && kickoff < nextKickoff) {
-        nextMatchweek = group;
-        nextKickoff = kickoff;
+      if (kickoff >= nowMillis) {
+        if (kickoff < nextKickoff) {
+          nextMatchweek = group;
+          nextKickoff = kickoff;
+        }
+      } else if (kickoff >= lastKickoff) {
+        lastMatchweek = group;
+        lastKickoff = kickoff;
       }
     }
   }
 
-  return nextMatchweek ?? matchweeks.at(-1) ?? null;
+  return nextMatchweek ?? lastMatchweek;
 }
