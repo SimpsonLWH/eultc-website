@@ -1,0 +1,74 @@
+import { Types } from "mongoose";
+import { renderToReadableStream } from "react-dom/server";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import FixturesPage from "@/app/fixtures/page";
+import { getCurrentUser, type CurrentUser } from "@/lib/auth";
+import { listFixtures } from "@/lib/db";
+
+vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("@/lib/db", () => ({ listFixtures: vi.fn() }));
+
+const member: CurrentUser = {
+  id: "member",
+  name: "Morgan Ellis",
+  email: "morgan@example.test",
+  role: "player",
+  playerId: "player",
+  squad: "female",
+};
+const fixture = {
+  _id: new Types.ObjectId(),
+  __v: 0,
+  opponent: "Aberdeen",
+  date: new Date("2027-06-30T23:30:00Z"),
+  venue: "Away courts",
+  homeOrAway: "away",
+  gender: "female",
+  teamNumber: 1,
+  availabilityDeadline: new Date("2027-06-29T19:00:00Z"),
+  status: "open",
+  createdAt: new Date("2026-01-01T00:00:00Z"),
+  updatedAt: new Date("2026-01-01T00:00:00Z"),
+} as const;
+const mens = { ...fixture, _id: new Types.ObjectId(), gender: "male", opponent: "Stirling" } as const;
+const past = { ...fixture, _id: new Types.ObjectId(), date: new Date("2026-06-30T23:30:00Z"), opponent: "Dundee", status: "closed" } as const;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(listFixtures).mockImplementation(async (scope) => scope === "past"
+    ? [past, { ...mens, date: past.date, opponent: "Glasgow" }]
+    : [mens, fixture, { ...fixture, _id: new Types.ObjectId(), teamNumber: 2 }]
+  );
+});
+
+async function renderFixtures(viewer: CurrentUser) {
+  vi.mocked(getCurrentUser).mockResolvedValue(viewer);
+  const stream = await renderToReadableStream(<FixturesPage />);
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
+it("shows only the member's squad and links its upcoming and past London dates", async () => {
+  const html = await renderFixtures(member);
+
+  expect(html).toContain("W1 vs Aberdeen");
+  expect(html).toContain("W2 vs Aberdeen");
+  expect(html).toContain("W1 vs Dundee");
+  expect(html).not.toMatch(/Stirling|Glasgow|\/fixtures\/new|\/edit"/);
+  expect(html.match(/href="\/matches\?week=2027-07-01"/g)).toHaveLength(1);
+  expect(html.match(/href="\/matches\?week=2026-07-01"/g)).toHaveLength(1);
+});
+
+it("shows captains a group per squad on the same London date and keeps create and edit", async () => {
+  const html = await renderFixtures({ ...member, role: "admin", squad: null, playerId: null });
+
+  expect(html).toContain("M1 vs Stirling");
+  expect(html).toContain("W1 vs Aberdeen");
+  expect(html.match(/href="\/matches\?week=2027-07-01"/g)).toHaveLength(2);
+  expect(html.match(/href="\/matches\?week=2026-07-01"/g)).toHaveLength(2);
+  expect(html).toContain('href="/fixtures/new"');
+  expect(html).toContain(`href="/fixtures/${mens._id}/edit"`);
+  expect(html).toContain(`href="/fixtures/${fixture._id}/edit"`);
+});
