@@ -81,6 +81,10 @@ it("shows the actionable London date, own team first, and a status per eligible 
     const html = await renderDashboard();
     expect(html.match(/href="\/matches\?week=2026-07-11"/g)).toHaveLength(1);
     expect(html).toContain(">Set availability</a>");
+    expect(html).toContain(">Next matchday</h2>");
+    expect(html).toContain('dateTime="2026-07-11"');
+    expect(html.replaceAll("<!-- -->", "")).toContain(">1 to answer</strong>");
+    expect(html).toMatch(/<time[^>]*>00:30<\/time>/);
     expect(html.indexOf("W3 vs Glasgow W3")).toBeLessThan(html.indexOf("W1 vs Heriot-Watt W1"));
     expect(html).toMatch(/W3 vs Glasgow W3[^]*?Not answered[^]*?W1 vs Heriot-Watt W1[^]*?Signup closed[^]*?W2 vs Stirling W2[^]*?Available/);
     for (const text of ["Draft opponent", "Cancelled opponent", "Ineligible opponent", "Later opponent", "Private note"]) {
