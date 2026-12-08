@@ -50,7 +50,7 @@ async function FixtureSelectionContent({
   }
 
   const [players, responses] = await Promise.all([
-    listRankings(),
+    listRankings(fixture.gender),
     listResponsesForFixture(fixtureId),
   ]);
   const eligiblePlayers = playersEligibleForTeam(players, fixture.teamNumber);

@@ -3,6 +3,7 @@ import type { RankingAccount } from "@/lib/rankings/ranking";
 import {
   MovePlayerControls,
   PlayerStatusButton,
+  ReassignSquadButton,
 } from "./player-actions";
 
 type RankingsListProps = {
@@ -64,6 +65,7 @@ export default function RankingsList({
                   playerId={player.id}
                   playerName={player.name}
                 />
+                <ReassignSquadButton playerId={player.id} playerName={player.name} squad={player.squad} />
               </div>
             ) : null}
           </li>

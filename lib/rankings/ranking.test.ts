@@ -5,6 +5,7 @@ import {
   insertActivePlayer,
   moveActivePlayer,
   partitionRankingAccounts,
+  reassignRankingPlayer,
   type RankingAccount,
 } from "./ranking";
 
@@ -16,6 +17,7 @@ function account(
     id: `player-${rankingPosition}`,
     name: `Player ${rankingPosition}`,
     email: `player-${rankingPosition}@example.com`,
+    squad: "male",
     rankingPosition,
     isActive: true,
     isAdmin: false,
@@ -28,6 +30,23 @@ function accounts(count: number): RankingAccount[] {
 }
 
 describe("ranking order", () => {
+  it("moves a player to the end of the destination squad without colliding with its ranks", () => {
+    const roster = [
+      ...accounts(3),
+      account(1, { id: "female-1", squad: "female" }),
+      account(2, { id: "female-admin", squad: "female", isAdmin: true }),
+    ];
+
+    expect(reassignRankingPlayer(roster, "player-2", "female")).toEqual([
+      { id: "player-1", squad: "male", rankingPosition: 1, isActive: true },
+      { id: "player-3", squad: "male", rankingPosition: 2, isActive: true },
+      { id: "female-1", squad: "female", rankingPosition: 1, isActive: true },
+      { id: "player-2", squad: "female", rankingPosition: 2, isActive: true },
+      { id: "female-admin", squad: "female", rankingPosition: 3, isActive: true },
+    ]);
+    expect(reassignRankingPlayer(roster, "female-admin", "male")).toBeNull();
+  });
+
   it("moves rank 7 to rank 3 with contiguous final positions", () => {
     const active = accounts(8);
     let moved = active;

@@ -11,6 +11,7 @@ function values(overrides: Partial<AddPlayerValues> = {}): AddPlayerValues {
     name: "Alex Morgan",
     email: "Alex.Morgan@Example.com",
     position: "",
+    squad: "male",
     ...overrides,
   };
 }
@@ -28,6 +29,7 @@ describe("validateAddPlayer", () => {
         name: "Alex Morgan",
         email: "alex.morgan@example.com",
         position: null,
+        squad: "male",
       },
     });
   });
@@ -45,6 +47,7 @@ describe("validateAddPlayer", () => {
       [{ position: "0" }, "position"],
       [{ position: "5" }, "position"],
       [{ position: "2.5" }, "position"],
+      [{ squad: "mixed" }, "squad"],
     ] as const) {
       const result = validateAddPlayer(values(overrides), 4);
       expect(result.ok).toBe(false);
@@ -59,11 +62,13 @@ describe("validateAddPlayer", () => {
     formData.set("name", "  Sam Lee ");
     formData.set("email", " SAM@EXAMPLE.COM ");
     formData.set("position", " 3 ");
+    formData.set("squad", " female ");
 
     expect(addPlayerValuesFromFormData(formData)).toEqual({
       name: "Sam Lee",
       email: "SAM@EXAMPLE.COM",
       position: "3",
+      squad: "female",
     });
   });
 });

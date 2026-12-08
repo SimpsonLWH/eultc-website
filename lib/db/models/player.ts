@@ -1,15 +1,21 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-// Store the club directory and ranking position; email and rank are unique identifiers.
+import { SQUADS } from "../../rankings/squad";
+
+export const squadRankingIndex = { squad: 1, rankingPosition: 1 } as const;
+
 const playerSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    rankingPosition: { type: Number, required: true, unique: true, min: 1 },
+    squad: { type: String, enum: SQUADS, required: true, default: "male" },
+    rankingPosition: { type: Number, required: true, min: 1 },
     isActive: { type: Boolean, required: true, default: true },
   },
   { timestamps: true, collection: "players" }
 );
+
+playerSchema.index(squadRankingIndex, { unique: true });
 
 export type Player = InferSchemaType<typeof playerSchema>;
 

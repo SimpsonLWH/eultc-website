@@ -4,10 +4,12 @@ import { useActionState } from "react";
 
 import {
   movePlayerAction,
+  reassignPlayerSquadAction,
   setPlayerActiveAction,
   type RankingActionResult,
 } from "@/app/rankings/actions";
 import Button from "@/components/ui/button";
+import { SQUAD_LABELS, type Squad } from "@/lib/rankings/squad";
 
 type MovePlayerControlsProps = {
   playerId: string;
@@ -69,6 +71,41 @@ type PlayerStatusButtonProps = {
   playerName: string;
   isActive: boolean;
 };
+
+export function ReassignSquadButton({
+  playerId,
+  playerName,
+  squad,
+}: {
+  playerId: string;
+  playerName: string;
+  squad: Squad;
+}) {
+  const [state, formAction, pending] = useActionState(reassignPlayerSquadAction, null);
+  const destination = squad === "male" ? "female" : "male";
+  const label = SQUAD_LABELS[destination];
+
+  return (
+    <form action={formAction} className="min-w-0">
+      <input name="playerId" type="hidden" value={playerId} />
+      <input name="squad" type="hidden" value={destination} />
+      <Button
+        aria-label={`Move ${playerName} to ${label}`}
+        className="min-h-9 px-3"
+        disabled={pending}
+        type="submit"
+        variant="quiet"
+      >
+        {pending ? "Moving…" : `Move to ${label}`}
+      </Button>
+      {state?.error ? (
+        <p className="mt-2 text-sm font-medium text-red-700" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
 
 // Persist either side of the inactive roster without leaving the rankings page.
 export function PlayerStatusButton({

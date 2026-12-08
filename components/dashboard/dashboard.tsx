@@ -32,7 +32,7 @@ export default async function Dashboard({ user }: DashboardProps) {
   const isAdmin = user.role === "admin";
   const [fixtures, rankings] = await Promise.all([
     listFixtures("upcoming"),
-    listRankings(),
+    listRankings(user.squad ?? "male"),
   ]);
 
   const rank =

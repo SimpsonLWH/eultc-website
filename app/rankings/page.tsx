@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 
@@ -7,9 +9,10 @@ import InactivePlayers from "@/components/rankings/inactive-players";
 import RankingsList from "@/components/rankings/rankings-list";
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { listRankingAccounts } from "@/lib/db";
 import { partitionRankingAccounts } from "@/lib/rankings/ranking";
+import { isSquad, SQUADS, SQUAD_LABELS } from "@/lib/rankings/squad";
 
 export const metadata: Metadata = {
   title: "Club rankings",
@@ -18,20 +21,29 @@ export const metadata: Metadata = {
 // Session-gated route: skip instant-navigation validation while keeping a streamed skeleton.
 export const instant = false;
 
-export default function RankingsPage() {
+export default function RankingsPage({ searchParams }: PageProps<"/rankings">) {
   return (
     <Suspense fallback={<RankingsSkeleton />}>
-      <RankingsContent />
+      <RankingsContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function RankingsContent() {
+async function RankingsContent({ searchParams }: Pick<PageProps<"/rankings">, "searchParams">) {
   await connection();
-  const user = await requireUser();
-  const accounts = await listRankingAccounts();
-  const { active, inactive } = partitionRankingAccounts(accounts);
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/sign-in");
+  }
   const canEdit = user.role === "admin";
+  if (!canEdit && !user.playerId) {
+    redirect("/auth/not-listed");
+  }
+
+  const { squad: requestedSquad } = await searchParams;
+  const squad = isSquad(requestedSquad) ? requestedSquad : (user.squad ?? "male");
+  const accounts = await listRankingAccounts(squad);
+  const { active, inactive } = partitionRankingAccounts(accounts);
 
   return (
     <div className="space-y-7">
@@ -50,11 +62,28 @@ async function RankingsContent() {
         {canEdit ? <Badge variant="club">Captain view</Badge> : null}
       </header>
 
+      <nav aria-label="Ranking squads" className="flex flex-wrap gap-2">
+        {SQUADS.map((option) => (
+          <Link
+            key={option}
+            aria-current={squad === option ? "page" : undefined}
+            className={`inline-flex min-h-10 items-center rounded-control px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600 ${
+              squad === option
+                ? "bg-club-800 text-white"
+                : "border border-control bg-surface text-club-800 hover:bg-club-50"
+            }`}
+            href={`/rankings?squad=${option}`}
+          >
+            {SQUAD_LABELS[option]}
+          </Link>
+        ))}
+      </nav>
+
       <Card>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-club-950">
-              Current ranking
+              {SQUAD_LABELS[squad]} rankings
             </h2>
             <p className="mt-1 text-sm leading-6 text-slate-600">
               Stronger players appear first. Rank changes apply to the next team
@@ -98,7 +127,7 @@ async function RankingsContent() {
                 you enter.
               </p>
             </div>
-            <AddPlayerForm />
+            <AddPlayerForm key={squad} squad={squad} />
           </Card>
 
           <Card>
