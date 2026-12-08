@@ -52,10 +52,12 @@ export default function FixtureCard({
             vs {fixture.opponent}
           </Link>
         </h4>
-        <p className="mt-0.5 text-sm text-muted lg:truncate">
-          <span className="block truncate lg:inline">{fixture.venue}</span>
-          <span className="hidden lg:inline"> · </span>
-          <span className="block lg:inline">
+        <p className="mt-0.5 text-sm text-muted lg:flex lg:gap-1">
+          <span className="block truncate">{fixture.venue}</span>
+          <span aria-hidden="true" className="hidden lg:inline">
+            ·
+          </span>
+          <span className="block lg:shrink-0">
             Signup closes {formatLondonDateTime(fixture.availabilityDeadline)}
           </span>
         </p>
