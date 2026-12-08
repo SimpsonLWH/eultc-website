@@ -19,6 +19,7 @@ export type FixtureCardData = {
   gender: "male" | "female";
   teamNumber: number;
   availabilityDeadline: Date;
+  signupClosedManually: boolean;
   status: FixtureStatus;
 };
 
@@ -56,10 +57,15 @@ export default function FixtureCard({
                 ·
               </span>
               <span className="block lg:shrink-0">
-                {deadlineLabel}{" "}
-                <time dateTime={fixture.availabilityDeadline.toISOString()}>
-                  {formatLondonDateTime(fixture.availabilityDeadline)}
-                </time>
+                {deadlineLabel}
+                {!fixture.signupClosedManually ? (
+                  <>
+                    {" "}
+                    <time dateTime={fixture.availabilityDeadline.toISOString()}>
+                      {formatLondonDateTime(fixture.availabilityDeadline)}
+                    </time>
+                  </>
+                ) : null}
               </span>
             </>
           ) : null}

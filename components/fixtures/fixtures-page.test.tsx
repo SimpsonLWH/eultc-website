@@ -96,6 +96,22 @@ it.each([
   }
 });
 
+it("does not present the planned deadline as a manual signup close time", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(fixture.availabilityDeadline.getTime() - 60_000);
+    vi.mocked(listFixtures).mockResolvedValueOnce([{ ...fixture, status: "closed" }]).mockResolvedValueOnce([]);
+
+    const html = (await renderFixtures(member)).replaceAll("<!-- -->", "");
+
+    expect(html).toMatch(/>Signup closed<\/span>/);
+    expect(html).toContain(">Closed</span>");
+    expect(html).not.toContain(fixture.availabilityDeadline.toISOString());
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("describes when draft signup closes and omits a cancelled deadline", async () => {
   vi.mocked(listFixtures).mockResolvedValueOnce([
     { ...fixture, status: "draft" },
