@@ -29,7 +29,6 @@ export function PublicFixturePreview({
       id={showFullSchedule ? undefined : "this-week"}
       aria-labelledby="fixture-preview-title"
     >
-      <p className={styles.fixtureKicker}>BUCS matchday</p>
       <h2 id="fixture-preview-title" className={styles.heroWeekTitle}>Next fixtures</h2>
       {matchweek ? (
         <>
@@ -56,7 +55,6 @@ export function PublicFixtureSchedule({ matchweek }: { matchweek: ScheduledMatch
   return (
     <section id="this-week" aria-labelledby="fixture-schedule-title" className={styles.fixtureSchedule}>
       <div className={styles.sectionFrame}>
-        <p className={styles.fixtureKicker}>BUCS matchday</p>
         <h2 id="fixture-schedule-title" className={styles.fixtureScheduleTitle}>Matchday schedule</h2>
         <time className={styles.fixtureDate} dateTime={matchweek.week}>
           {formatLondonDate(matchweek.fixtures[0].date)}

@@ -230,8 +230,12 @@
 }
 
 .heroPrimary figcaption {
-  padding-top: 0.75rem;
-  color: var(--color-club-200);
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.4rem 0.6rem;
+  background: var(--color-club-950);
+  color: var(--color-cream);
   font-size: var(--landing-small);
   line-height: 1.4;
 }
@@ -259,14 +263,6 @@
 .heroWeekTitle {
   font-size: 1.5rem;
   line-height: 1.2;
-}
-
-.fixtureKicker {
-  color: var(--color-club-700);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .fixtureDate,
