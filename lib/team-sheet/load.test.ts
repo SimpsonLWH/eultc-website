@@ -81,7 +81,7 @@ describe("loadDisplayMatchweek", () => {
       { ...lateFixture, gender: "male", teamNumber: 2 },
     ]);
 
-    expect((await loadDisplayMatchweek(captain)).display?.sheets[0].lastPlayed).toBe(false);
+    expect((await loadDisplayMatchweek(captain)).display?.sheets[0].isPast).toBe(false);
   });
 
   it.each([
