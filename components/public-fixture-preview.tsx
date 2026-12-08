@@ -29,12 +29,16 @@ export function PublicFixturePreview({
       id={showFullSchedule ? undefined : "this-week"}
       aria-labelledby="fixture-preview-title"
     >
-      <h2 id="fixture-preview-title" className={styles.heroWeekTitle}>Next fixtures</h2>
-      {matchweek ? (
-        <>
+      <div className={styles.fixtureHeader}>
+        <h2 id="fixture-preview-title" className={styles.heroWeekTitle}>Next fixtures</h2>
+        {matchweek ? (
           <time className={styles.fixtureDate} dateTime={matchweek.week}>
             {formatLondonDate(matchweek.fixtures[0].date)}
           </time>
+        ) : null}
+      </div>
+      {matchweek ? (
+        <>
           <FixtureList fixtures={preview} />
           {showFullSchedule ? (
             <a className={styles.inlineLink} href="#this-week">
@@ -55,10 +59,12 @@ export function PublicFixtureSchedule({ matchweek }: { matchweek: ScheduledMatch
   return (
     <section id="this-week" aria-labelledby="fixture-schedule-title" className={styles.fixtureSchedule}>
       <div className={styles.sectionFrame}>
-        <h2 id="fixture-schedule-title" className={styles.fixtureScheduleTitle}>Matchday schedule</h2>
-        <time className={styles.fixtureDate} dateTime={matchweek.week}>
-          {formatLondonDate(matchweek.fixtures[0].date)}
-        </time>
+        <div className={styles.fixtureHeader}>
+          <h2 id="fixture-schedule-title" className={styles.fixtureScheduleTitle}>Matchday schedule</h2>
+          <time className={styles.fixtureDate} dateTime={matchweek.week}>
+            {formatLondonDate(matchweek.fixtures[0].date)}
+          </time>
+        </div>
         <FixtureList fixtures={matchweek.fixtures} />
       </div>
     </section>
@@ -67,15 +73,13 @@ export function PublicFixtureSchedule({ matchweek }: { matchweek: ScheduledMatch
 
 function FixtureList({ fixtures }: { fixtures: ScheduledMatchweek["fixtures"] }) {
   return (
-    <ul className={styles.fixtureList} role="list">
+    <ul className={styles.fixtureList} role="list" aria-label="Scheduled fixtures">
       {fixtures.map((fixture, index) => (
         <li key={index}>
+          <time className={styles.fixtureTime} dateTime={fixture.date.toISOString()}>{formatLondonTime(fixture.date)}</time>
           <div className={styles.fixtureDetails}>
             <h3>{formatFixtureTitle(fixture)}</h3>
-            <p>
-              <time dateTime={fixture.date.toISOString()}>{formatLondonTime(fixture.date)}</time>
-              {" · "}{fixture.venue}
-            </p>
+            <p>{fixture.venue}</p>
           </div>
           <span className={styles.fixtureLocation} data-home={fixture.homeOrAway === "home"}>
             {fixture.homeOrAway === "home" ? "Home" : "Away"}

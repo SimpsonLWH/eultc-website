@@ -59,6 +59,7 @@ describe("public next matchweek", () => {
     expect(preview).toContain("M1 vs Heriot-Watt M1");
     expect(preview).toContain("W2 vs St Andrews W2");
     expect(preview).not.toContain("M3 vs Glasgow M3");
+    expect(schedule).toMatch(/<ul[^>]*aria-label="Scheduled fixtures"[^]*<time[^>]*>14:00<\/time>[^]*<h3>M1 vs Heriot-Watt M1<\/h3>/);
     for (const text of ["M1 vs Heriot-Watt M1", "W2 vs St Andrews W2", "M3 vs Glasgow M3", "Wed 9 Dec", "14:00", "Meadows Tennis Courts", "Away", "Home"]) {
       expect(schedule).toContain(text);
     }
