@@ -51,10 +51,16 @@ export async function listResponsesForFixtures(fixtureIds: string[]) {
     .lean();
 }
 // Fetch a player's submitted responses for their availability history.
-export async function listPlayerResponses(playerId: string) {
-  await connectToDatabase();
+export async function listPlayerResponses(playerId: string, fixtureIds?: string[]) {
   if (!mongoose.isValidObjectId(playerId)) {
     return [];
   }
-  return AvailabilityResponseModel.find({ playerId }).lean();
+  const validIds = fixtureIds?.filter((id) => mongoose.isValidObjectId(id));
+  if (validIds?.length === 0) {
+    return [];
+  }
+  await connectToDatabase();
+  return AvailabilityResponseModel.find(validIds
+    ? { playerId, fixtureId: { $in: validIds } }
+    : { playerId }).lean();
 }

@@ -42,10 +42,10 @@ export default async function Dashboard({ user }: { user: CurrentUser }) {
     Number(b.teamNumber === ownTeam) - Number(a.teamNumber === ownTeam) ||
     a.date.getTime() - b.date.getTime() || a.teamNumber - b.teamNumber
   ) : [];
-  const responses = rows.length && user.playerId && rank !== undefined
-    ? await listPlayerResponses(user.playerId) : [];
-  const answers = new Map(responses.map((response) => [String(response.fixtureId), response]));
   const visibleRows = rows.slice(0, PREVIEW_LIMIT);
+  const responses = rows.length && user.playerId && rank !== undefined
+    ? await listPlayerResponses(user.playerId, rows.map(({ _id }) => String(_id))) : [];
+  const answers = new Map(responses.map((response) => [String(response.fixtureId), response]));
   const pendingCount = rank === undefined ? 0 : rows.filter((fixture) =>
     isSignupOpen(fixture, now) && !answers.has(String(fixture._id))
   ).length;

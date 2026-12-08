@@ -63,11 +63,12 @@ it("shows the actionable London date, own team first, and a status per eligible 
       createdAt: now, updatedAt: now,
     } as const;
     const answered = { ...fixture, _id: new Types.ObjectId(), teamNumber: 2, opponent: "Stirling W2", availabilityDeadline: now };
+    const closed = { ...fixture, _id: new Types.ObjectId(), date: new Date("2026-07-10T23:00:00Z"), teamNumber: 1, status: "closed", opponent: "Heriot-Watt W1" } as const;
     vi.mocked(loadMemberFixtures).mockResolvedValue([
       { ...fixture, _id: new Types.ObjectId(), status: "draft", opponent: "Draft opponent" },
       { ...fixture, _id: new Types.ObjectId(), status: "cancelled", opponent: "Cancelled opponent" },
       { ...fixture, _id: new Types.ObjectId(), teamNumber: 4, opponent: "Ineligible opponent" },
-      { ...fixture, _id: new Types.ObjectId(), date: new Date("2026-07-10T23:00:00Z"), teamNumber: 1, status: "closed", opponent: "Heriot-Watt W1" },
+      closed,
       { ...fixture, _id: new Types.ObjectId(), date: new Date("2026-07-11T23:30:00Z"), opponent: "Later opponent" },
       answered,
       fixture,
@@ -82,6 +83,7 @@ it("shows the actionable London date, own team first, and a status per eligible 
     }]);
 
     const html = await renderDashboard();
+    expect(listPlayerResponses).toHaveBeenCalledExactlyOnceWith(String(playerId), [fixture, closed, answered].map(({ _id }) => String(_id)));
     expect(html.match(/href="\/matches\?week=2026-07-11"/g)).toHaveLength(1);
     expect(html).toContain(">Set availability</a>");
     expect(html).toContain(">Next matchday</h2>");
@@ -130,6 +132,7 @@ it("prompts for availability when only a fixture beyond the preview still needs 
     const html = (await renderDashboard()).replaceAll("<!-- -->", "");
     expect(html).toContain("W1 vs Opponent 5");
     expect(html).not.toContain("W1 vs Opponent 6");
+    expect(listPlayerResponses).toHaveBeenCalledExactlyOnceWith(String(playerId), fixtures.map(({ _id }) => String(_id)));
     expect(html).toContain(">Set availability</a>");
     expect(html).toContain(">1 to answer</strong>");
   } finally {
