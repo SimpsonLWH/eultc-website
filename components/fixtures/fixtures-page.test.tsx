@@ -74,11 +74,12 @@ it("shows captains a group per squad on the same London date and keeps create an
 });
 
 it.each([
-  { millisecondsBeforeDeadline: 1, status: "Open" },
-  { millisecondsBeforeDeadline: 0, status: "Closed" },
+  { millisecondsBeforeDeadline: 1, status: "Open", deadlineLabel: "Signup closes" },
+  { millisecondsBeforeDeadline: 0, status: "Closed", deadlineLabel: "Signup closed" },
 ])("shows signup as $status with $millisecondsBeforeDeadline ms left", async ({
   millisecondsBeforeDeadline,
   status,
+  deadlineLabel,
 }) => {
   vi.useFakeTimers({ toFake: ["Date"] });
   try {
@@ -88,9 +89,26 @@ it.each([
     const html = await renderFixtures(member);
 
     expect(html).toContain(`>${status}</span>`);
+    expect(html.replaceAll("<!-- -->", "")).toContain(`${deadlineLabel} <time`);
+    if (status === "Closed") expect(html).not.toContain("Signup closes");
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("describes when draft signup closes and omits a cancelled deadline", async () => {
+  vi.mocked(listFixtures).mockResolvedValueOnce([
+    { ...fixture, status: "draft" },
+    { ...fixture, _id: new Types.ObjectId(), teamNumber: 2, status: "cancelled" },
+  ]).mockResolvedValueOnce([]);
+  const html = await renderFixtures({ ...member, role: "admin", squad: null, playerId: null });
+  const rows = html.match(/<article[^]*?<\/article>/g);
+
+  expect(rows).toHaveLength(2);
+  expect(rows?.[0].replaceAll("<!-- -->", "")).toContain("Draft · closes <time");
+  expect(rows?.[1]).toContain("Cancelled");
+  expect(rows?.[1]).not.toContain("<time");
+  expect(html).not.toContain("Signup closes");
 });
 
 it("does not link a squad group containing only drafts or cancellations", async () => {

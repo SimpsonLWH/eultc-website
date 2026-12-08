@@ -24,7 +24,7 @@ type MatchweekSheetProps = {
   currentPlayerId: string | null;
   isAdmin: boolean;
   focusFixtureId?: string | null;
-  lastPlayed?: boolean;
+  isPast?: boolean;
   showSelectionAction?: boolean;
 };
 
@@ -38,7 +38,7 @@ export default function MatchweekSheet({
   currentPlayerId,
   isAdmin,
   focusFixtureId = null,
-  lastPlayed = false,
+  isPast = false,
   showSelectionAction = false,
 }: MatchweekSheetProps) {
   const {
@@ -84,7 +84,7 @@ export default function MatchweekSheet({
             <p className="text-xs font-semibold uppercase text-club-700">
               Matchweek
             </p>
-            {lastPlayed ? <Badge>Last played</Badge> : null}
+            {isPast ? <Badge>Past matchweek</Badge> : null}
           </div>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             {teamLabels}

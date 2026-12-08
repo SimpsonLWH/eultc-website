@@ -24,7 +24,7 @@ function loadMatchweekSheet(
 
   return {
     matchweek,
-    lastPlayed: isMatchweekPast(matchweek, now),
+    isPast: isMatchweekPast(matchweek, now),
     selection: buildMatchweekSelection({
       matchweek,
       players,
@@ -89,7 +89,7 @@ async function buildDisplayMatchweek(
   const primary = sheets[0];
   // Keep the legacy display preference when both groups are upcoming or both are played.
   const preferred = primary
-    ? sheets.find((sheet) => sheet.lastPlayed === primary.lastPlayed && sheet.hasResponses) ?? primary
+    ? sheets.find((sheet) => sheet.isPast === primary.isPast && sheet.hasResponses) ?? primary
     : null;
   return {
     date: day.primaryGroup.date,

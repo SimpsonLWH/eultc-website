@@ -9,7 +9,7 @@ import { getCurrentUser, requireAdmin, type CurrentUser } from "@/lib/auth";
 import { playersEligibleForTeam } from "@/lib/availability/eligibility";
 import { loadFixtureSelectionData, loadMemberFixture } from "@/lib/matchweeks/load";
 import { formatLondonDateTime } from "@/lib/fixtures/datetime";
-import { formatTeamLabel } from "@/lib/fixtures/team-label";
+import { formatFixtureTitle } from "@/lib/fixtures/team-label";
 
 // Disable instant-navigation validation because this route depends on session authorization.
 export const instant = false;
@@ -102,11 +102,10 @@ async function FixtureSelectionContent({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase text-slate-500">
-              {formatLondonDateTime(fixture.date)} ·{" "}
-              {formatTeamLabel(fixture.gender, fixture.teamNumber)}
+              {formatLondonDateTime(fixture.date)}
             </p>
             <h1 className="mt-2 text-2xl font-semibold text-club-950 sm:text-3xl">
-              {fixture.opponent}
+              {formatFixtureTitle(fixture)}
             </h1>
             <p className="mt-2 text-sm text-slate-600">{fixture.venue}</p>
           </div>
