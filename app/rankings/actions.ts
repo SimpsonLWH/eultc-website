@@ -10,6 +10,7 @@ import {
   listRankingAccounts,
   saveRankingPositions,
 } from "@/lib/db";
+import { RankingRosterChangedError } from "@/lib/db/rankings";
 import {
   buildPositionUpdates,
   insertActivePlayer,
@@ -71,6 +72,10 @@ function isDuplicateEmailError(error: unknown): boolean {
   );
 }
 
+function rosterSaveError(error: unknown, fallback: string): string {
+  return error instanceof RankingRosterChangedError ? error.message : fallback;
+}
+
 // Move one active player and persist the complete resulting order.
 export async function movePlayerAction(
   _previousState: RankingActionResult,
@@ -116,7 +121,7 @@ export async function movePlayerAction(
     );
   } catch (error) {
     console.error("Ranking move failed", error);
-    return { error: "The ranking could not be saved. Please try again." };
+    return { error: rosterSaveError(error, "The ranking could not be saved. Please try again.") };
   }
 
   revalidateRankingViews();
@@ -192,7 +197,7 @@ export async function addPlayerAction(
     }
     console.error("Ranking player creation failed", error);
     return {
-      error: "The player could not be added. Please try again.",
+      error: rosterSaveError(error, "The player could not be added. Please try again."),
       values,
     };
   }
@@ -252,7 +257,7 @@ export async function setPlayerActiveAction(
     );
   } catch (error) {
     console.error("Ranking status change failed", error);
-    return { error: "The player status could not be saved. Please try again." };
+    return { error: rosterSaveError(error, "The player status could not be saved. Please try again.") };
   }
 
   revalidateRankingViews();
@@ -283,10 +288,10 @@ export async function reassignPlayerSquadAction(
     if (!updates) {
       return null;
     }
-    await saveRankingPositions([player.squad, squad], updates);
+    await saveRankingPositions([player.squad, squad], updates, { playerId, from: player.squad });
   } catch (error) {
     console.error("Ranking squad reassignment failed", error);
-    return { error: "The player could not be moved. Please try again." };
+    return { error: rosterSaveError(error, "The player could not be moved. Please try again.") };
   }
 
   revalidateRankingViews();
