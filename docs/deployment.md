@@ -39,7 +39,7 @@ scoped to production and preview separately. Never commit `.env.local`;
 
 - `GET /api/health` returns `{"ok":true,"database":"connected"}` when the app
   can reach MongoDB.
-- `GET /api/rankings` returns JSON from the seeded database.
+- When signed in as a captain, `GET /api/rankings` returns men's ranking JSON from the seeded database. Signed-out requests return `401`.
 - Invite registration requires the current admin-generated registration link and a paid email. The temporary paid list is managed at `/members`.
 - Data-backed pages (for example /fixtures and /availability) stream a static
   shell first. If the shell stays an empty skeleton, check the database
