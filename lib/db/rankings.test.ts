@@ -16,7 +16,7 @@ it("does not shift the rank of a player who transferred in after reading the ros
     lean: async () => [existing],
   } as unknown as ReturnType<typeof PlayerModel.find>);
   vi.mocked(PlayerModel.updateMany).mockImplementation((filter, update) => {
-    const ids = filter._id?.$in;
+    const ids = (filter as { _id?: { $in: Types.ObjectId[] } })._id?.$in;
     if (!ids || ids.includes(incoming._id)) {
       incoming.rankingPosition += Number((update as { $inc: { rankingPosition: number } }).$inc.rankingPosition);
     }
