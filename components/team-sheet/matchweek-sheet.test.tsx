@@ -65,6 +65,7 @@ describe("MatchweekSheet", () => {
     expect(html).not.toContain("Wed 4 Nov");
     expect(html).toContain("M1 vs Preview Opponent");
     expect(html).toContain("M1 vs Second Opponent");
+    expect(html).toContain("You: M1 · Seed 1");
   });
 
   it("shows both captain actions in an incomplete team summary", () => {
