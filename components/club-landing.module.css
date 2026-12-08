@@ -305,7 +305,6 @@
   color: var(--color-club-800);
   font-size: 0.8125rem;
   font-weight: 650;
-  font-variant-numeric: tabular-nums;
 }
 
 .fixtureDetails {
