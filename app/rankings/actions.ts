@@ -115,7 +115,8 @@ export async function movePlayerAction(
         active: nextActive,
         inactive: partition.inactive,
         admins: partition.admins,
-      })
+      }),
+      accounts
     );
   } catch (error) {
     console.error("Ranking move failed", error);
@@ -143,7 +144,7 @@ export async function addPlayerAction(
       return { errors: validation.errors, values };
     }
 
-    const { email, squad } = validation.value;
+    const { email } = validation.value;
     if (accounts.some((account) => account.email === email)) {
       return {
         errors: { email: "A player with that email already exists." },
@@ -220,7 +221,8 @@ export async function setPlayerActiveAction(
         active: nextActive,
         inactive: nextInactive,
         admins: partition.admins,
-      })
+      }),
+      accounts
     );
   } catch (error) {
     console.error("Ranking status change failed", error);
@@ -255,7 +257,7 @@ export async function reassignPlayerSquadAction(
     if (!updates) {
       return null;
     }
-    await saveRankingPositions([player.squad, squad], updates, { playerId, from: player.squad });
+    await saveRankingPositions([player.squad, squad], updates, accounts, { playerId, from: player.squad });
   } catch (error) {
     console.error("Ranking squad reassignment failed", error);
     return { error: rosterSaveError(error, "The player could not be moved. Please try again.") };
