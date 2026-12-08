@@ -58,7 +58,7 @@ it("shows the actionable London date, own team first, and a status per eligible 
       date: new Date("2026-07-10T23:30:00Z"), availabilityDeadline: new Date("2026-07-10T22:00:00Z"),
       createdAt: now, updatedAt: now,
     } as const;
-    const answered = { ...fixture, _id: new Types.ObjectId(), teamNumber: 2, opponent: "Stirling W2" };
+    const answered = { ...fixture, _id: new Types.ObjectId(), teamNumber: 2, opponent: "Stirling W2", availabilityDeadline: now };
     vi.mocked(loadMemberFixtures).mockResolvedValue([
       { ...fixture, _id: new Types.ObjectId(), status: "draft", opponent: "Draft opponent" },
       { ...fixture, _id: new Types.ObjectId(), status: "cancelled", opponent: "Cancelled opponent" },
