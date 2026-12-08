@@ -86,6 +86,7 @@ it("does not link a squad group containing only drafts or cancellations", async 
   expect(html).toContain("W2 vs Aberdeen");
   expect(html).toContain(`href="/fixtures/${fixture._id}/edit"`);
   expect(html.match(/href="\/matches\?week=2027-07-01"/g)).toHaveLength(1);
-  expect(html).toContain("for Men’s on");
-  expect(html).not.toContain("for Women’s on 1 Jul");
+  const upcoming = html.split('aria-label="Past"')[0].replaceAll("<!-- -->", "");
+  expect(upcoming).toContain("for Men’s on");
+  expect(upcoming).not.toContain("for Women’s on");
 });
