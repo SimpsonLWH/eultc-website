@@ -32,24 +32,24 @@ export default function FixtureResponseCard({
     <Card>
       <div className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-start gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase text-muted">
+          <time className="block text-xs font-semibold text-muted" dateTime={fixture.date.toISOString()}>
             {formatLondonDateTime(fixture.date)}
-          </p>
+          </time>
           <h2 className="mt-1 text-lg font-semibold break-words text-club-950">{formatFixtureTitle(fixture)}</h2>
           <p className="mt-1 text-sm break-words text-muted">{fixture.venue}</p>
+          {!locked ? (
+            <p className="mt-1 text-xs text-muted">
+              Signup closes <time dateTime={fixture.availabilityDeadline.toISOString()}>{formatLondonDateTime(fixture.availabilityDeadline)}</time>
+            </p>
+          ) : null}
         </div>
         <Badge className="justify-center" variant={fixture.homeOrAway === "home" ? "club" : "neutral"}>
           {fixture.homeOrAway === "home" ? "Home" : "Away"}
         </Badge>
       </div>
 
-      <p className="mt-4 text-sm leading-6 text-muted">
-        Signup closes{" "}
-        {formatLondonDateTime(fixture.availabilityDeadline)}
-      </p>
-
       {locked ? (
-        <div className="mt-5 rounded-surface squircle bg-canvas p-4" role="status">
+        <div className="mt-3 rounded-control squircle bg-canvas px-3 py-2.5" role="status">
           <p className="text-sm font-semibold text-ink">
             Signup locked{fixture.status === "cancelled" ? " · Fixture cancelled" : ""}
           </p>
@@ -66,12 +66,14 @@ export default function FixtureResponseCard({
           )}
         </div>
       ) : (
-        <FixtureResponseForm
-          fixtureId={fixtureId}
-          saveAnswer={saveAnswer}
-          savedStatus={savedResponse?.status ?? null}
-          savedNote={savedResponse?.note ?? ""}
-        />
+        <div className="mt-3 border-t border-line pt-3">
+          <FixtureResponseForm
+            fixtureId={fixtureId}
+            saveAnswer={saveAnswer}
+            savedStatus={savedResponse?.status ?? null}
+            savedNote={savedResponse?.note ?? ""}
+          />
+        </div>
       )}
     </Card>
   );

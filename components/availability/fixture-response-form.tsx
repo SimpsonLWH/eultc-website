@@ -27,8 +27,7 @@ export default function FixtureResponseForm({
   const currentStatus = state?.status ?? savedStatus;
 
   return (
-    <form action={formAction} className="mt-5 space-y-4">
-      <p className="text-sm leading-6 text-muted">Your answer is for this specific fixture team.</p>
+    <form action={formAction} className="space-y-2">
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-ink">Can you play?</legend>
         <div className="grid grid-cols-2 gap-3">
@@ -49,18 +48,6 @@ export default function FixtureResponseForm({
         </div>
       </fieldset>
 
-      <label className="block text-sm font-medium text-ink" htmlFor={`note-${fixtureId}`}>
-        Optional note
-        <textarea
-          className="mt-2 min-h-20 w-full resize-y rounded-control squircle border border-control bg-surface px-3 py-2 text-sm focus:border-club-600 focus:outline-2 focus:outline-club-200"
-          id={`note-${fixtureId}`}
-          maxLength={140}
-          name="note"
-          placeholder="Add a short note for the captains"
-          defaultValue={savedNote}
-        />
-      </label>
-
       {state?.error ? (
         <p className="text-sm font-medium text-red-700" role="alert">
           {state.error}
@@ -71,6 +58,21 @@ export default function FixtureResponseForm({
           {state.message}
         </p>
       ) : null}
+      <details>
+        <summary className="w-fit cursor-pointer rounded-control py-1 text-sm font-medium text-club-700 focus-visible:outline-2 focus-visible:outline-club-600">
+          {savedNote ? "Edit your note" : "Add a note (optional)"}
+        </summary>
+        <label className="sr-only" htmlFor={`note-${fixtureId}`}>Optional note</label>
+        <textarea
+          className="mt-1 min-h-16 w-full resize-y rounded-control squircle border border-control bg-surface px-3 py-2 text-sm focus:border-club-600 focus:outline-2 focus:outline-club-200"
+          id={`note-${fixtureId}`}
+          maxLength={140}
+          name="note"
+          placeholder="Add a short note for the captains"
+          defaultValue={savedNote}
+        />
+        <p className="text-xs text-muted">Tap your answer to save the note.</p>
+      </details>
     </form>
   );
 }
