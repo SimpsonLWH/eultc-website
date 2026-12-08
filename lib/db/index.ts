@@ -19,8 +19,7 @@ export {
 } from "./availability";
 export { getUserRoleByEmail } from "./roles";
 export {
-  createRankingPlayer,
-  ensurePlayerRole,
+  addRankedPlayer,
   listRankingAccounts,
   saveRankingPositions,
 } from "./rankings";
