@@ -75,25 +75,36 @@ export async function createFixture(input: FixtureInput) {
   return fixture.toObject();
 }
 
+export class FixtureEditConflictError extends Error {
+  constructor() {
+    super("This fixture changed after you opened it. Reload the page before saving again.");
+    this.name = "FixtureEditConflictError";
+  }
+}
+
 // Validate partial updates through the schema and return null for invalid or missing ids.
-export async function updateFixture(id: string, input: Partial<FixtureInput>) {
+export async function updateFixture(id: string, input: Partial<FixtureInput>, expectedRevision: number) {
   await connectToDatabase();
   if (!mongoose.isValidObjectId(id)) {
     return null;
   }
-  for (;;) {
-    const fixture = await FixtureModel.findById(id).lean();
-    if (!fixture) return null;
-    const previous = fixtureDetails(fixture);
-    const detailChange = (input.opponent !== undefined && input.opponent.trim() !== previous.opponent) ||
-      (input.date !== undefined && input.date.getTime() !== previous.date.getTime()) ||
-      (input.venue !== undefined && input.venue.trim() !== previous.venue);
-    const captureOriginal = detailChange && !fixture.originalDetails;
-    const updated = await FixtureModel.findOneAndUpdate(
-      { _id: id, ...previous, ...(captureOriginal ? { originalDetails: null } : {}) },
-      { $set: captureOriginal ? { ...input, originalDetails: previous } : input },
-      { returnDocument: "after", runValidators: true }
-    ).lean();
-    if (updated) return updated;
-  }
+  const fixture = await FixtureModel.findById(id).lean();
+  if (!fixture) return null;
+  if ((fixture.__v ?? 0) !== expectedRevision) throw new FixtureEditConflictError();
+
+  const previous = fixtureDetails(fixture);
+  const detailChange = (input.opponent !== undefined && input.opponent.trim() !== previous.opponent) ||
+    (input.date !== undefined && input.date.getTime() !== previous.date.getTime()) ||
+    (input.venue !== undefined && input.venue.trim() !== previous.venue);
+  const captureOriginal = detailChange && !fixture.originalDetails;
+  const updated = await FixtureModel.findOneAndUpdate(
+    { _id: id, __v: fixture.__v ?? { $exists: false } },
+    {
+      $set: captureOriginal ? { ...input, originalDetails: previous } : input,
+      $inc: { __v: 1 },
+    },
+    { returnDocument: "after", runValidators: true }
+  ).lean();
+  if (!updated) throw new FixtureEditConflictError();
+  return updated;
 }

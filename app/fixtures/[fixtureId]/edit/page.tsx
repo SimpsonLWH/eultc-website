@@ -41,7 +41,7 @@ export default async function EditFixturePage({
     status: fixture.status,
   };
 
-  const action = updateFixtureAction.bind(null, fixtureId);
+  const action = updateFixtureAction.bind(null, fixtureId, fixture.__v ?? 0);
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">

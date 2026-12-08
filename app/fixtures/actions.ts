@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/auth";
 import { createFixture, updateFixture } from "@/lib/db";
+import { FixtureEditConflictError } from "@/lib/db/fixtures";
 import type { Fixture } from "@/lib/db/models/fixture";
 import { matchesHref } from "@/lib/matchweeks/url";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@/lib/fixtures/validate";
 
 export type FixtureActionState =
-  | { errors: FixtureFieldErrors; values: FixtureFormValues }
+  | { errors: FixtureFieldErrors; values: FixtureFormValues; error?: string }
   | null;
 
 function fixtureSaveDestination({ status, date }: Pick<Fixture, "status" | "date">) {
@@ -42,6 +43,7 @@ export async function createFixtureAction(
 
 export async function updateFixtureAction(
   fixtureId: string,
+  expectedRevision: number,
   _previousState: FixtureActionState,
   formData: FormData
 ): Promise<FixtureActionState> {
@@ -53,7 +55,11 @@ export async function updateFixtureAction(
     return { errors: result.errors, values };
   }
 
-  const fixture = await updateFixture(fixtureId, result.value);
+  const fixture = await updateFixture(fixtureId, result.value, expectedRevision).catch((error: unknown) => {
+    if (error instanceof FixtureEditConflictError) return error;
+    throw error;
+  });
+  if (fixture instanceof FixtureEditConflictError) return { error: fixture.message, errors: {}, values };
   if (!fixture) {
     redirect("/fixtures");
   }
