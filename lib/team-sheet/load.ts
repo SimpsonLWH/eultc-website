@@ -1,4 +1,5 @@
 import { loadFixtureSelectionData, loadMemberMatchweek } from "@/lib/matchweeks/load";
+import { resolveMemberAvailability } from "@/lib/matchweeks/member-availability";
 import type { MatchweekViewer } from "@/lib/matchweeks/query";
 import {
   buildMatchweekSelection,
@@ -9,15 +10,14 @@ import {
 
 type SelectionData = Awaited<ReturnType<typeof loadFixtureSelectionData>>;
 
-export async function loadMatchweekSheet(
+function loadMatchweekSheet(
   matchweek: Matchweek<FixtureWithId>,
   now: Date,
-  data?: SelectionData
+  data: SelectionData
 ) {
-  const source = data ?? await loadFixtureSelectionData(matchweek.fixtures);
-  const players = source.rankingsFor(matchweek.gender);
+  const players = data.rankingsFor(matchweek.gender);
   const responses = matchweek.fixtures.flatMap((fixture) =>
-    source.responsesFor(String(fixture._id))
+    data.responsesFor(String(fixture._id))
   );
 
   return {
@@ -40,7 +40,7 @@ export async function loadMatchweekSheet(
 }
 
 export async function loadDisplayMatchweek(
-  viewer: MatchweekViewer,
+  viewer: MatchweekViewer & { playerId: string | null },
   requestedWeek?: unknown,
   now = new Date()
 ) {
@@ -48,11 +48,33 @@ export async function loadDisplayMatchweek(
   if (!day) {
     return null;
   }
-  const data = await loadFixtureSelectionData(day.groups.flatMap((group) => group.fixtures));
+  const fixtures = day.groups.flatMap((group) => group.fixtures);
+  const data = await loadFixtureSelectionData(fixtures);
   const groups = [day.primaryGroup, ...day.groups.filter((group) => group !== day.primaryGroup)];
-  const sheets = await Promise.all(groups.map((group) => loadMatchweekSheet(group, now, data)));
+  const player = viewer.role !== "admin" && viewer.squad
+    ? data.rankingsFor(viewer.squad).find(({ id }) => id === viewer.playerId)
+    : undefined;
+  const responses = new Map(fixtures.flatMap((fixture) => {
+    const id = String(fixture._id);
+    const response = data.responsesFor(id).find(({ playerId }) => String(playerId) === player?.id);
+    return response ? [[id, response] as const] : [];
+  }));
+  const availability = viewer.role === "admin"
+    ? null
+    : resolveMemberAvailability(fixtures, player?.rankingPosition ?? 0, responses, now);
+  const sheets = availability && availability.state !== "complete"
+    ? []
+    : groups.map((group) => loadMatchweekSheet(group, now, data));
   const primary = sheets[0];
   // Keep the legacy display preference when both groups are upcoming or both are played.
-  const preferred = sheets.find((sheet) => sheet.lastPlayed === primary.lastPlayed && sheet.hasResponses) ?? primary;
-  return [preferred, ...sheets.filter((sheet) => sheet !== preferred)];
+  const preferred = primary
+    ? sheets.find((sheet) => sheet.lastPlayed === primary.lastPlayed && sheet.hasResponses) ?? primary
+    : null;
+  return {
+    date: day.primaryGroup.date,
+    previousWeek: day.previousWeek,
+    nextWeek: day.nextWeek,
+    availability,
+    sheets: preferred ? [preferred, ...sheets.filter((sheet) => sheet !== preferred)] : [],
+  };
 }

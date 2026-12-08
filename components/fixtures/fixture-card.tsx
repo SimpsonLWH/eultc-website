@@ -6,6 +6,7 @@ import ImageFrame from "@/components/ui/image-frame";
 import type { FixtureStatus, HomeOrAway } from "@/lib/db/models/fixture";
 import { formatLondonDateTime } from "@/lib/fixtures/datetime";
 import { formatTeamLabel } from "@/lib/fixtures/team-label";
+import { matchesHref } from "@/lib/matchweeks/url";
 
 import FixtureStatusBadge from "./fixture-status-badge";
 
@@ -62,9 +63,11 @@ export default function FixtureCard({
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        <Link className={linkClasses} href={`/fixtures/${fixture.id}`}>
-          View fixture
-        </Link>
+        {fixture.status !== "draft" && fixture.status !== "cancelled" ? (
+          <Link className={linkClasses} href={matchesHref(fixture.date)}>
+            View matchweek
+          </Link>
+        ) : null}
         {showEditLink ? (
           <Link className={linkClasses} href={`/fixtures/${fixture.id}/edit`}>
             Edit

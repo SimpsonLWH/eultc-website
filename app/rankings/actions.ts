@@ -41,8 +41,7 @@ export type AddPlayerState = {
 
 const RANKING_VIEWS = [
   "/rankings",
-  "/availability",
-  "/team-sheet",
+  "/matches",
   "/selection",
   "/",
   "/api/rankings",

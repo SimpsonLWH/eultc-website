@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/auth";
 import { createFixture, updateFixture } from "@/lib/db";
+import { matchesHref } from "@/lib/matchweeks/url";
 import {
   fixtureFormValuesFromFormData,
   validateFixtureForm,
@@ -29,11 +30,9 @@ export async function createFixtureAction(
   }
 
   const fixture = await createFixture(result.value);
-  const fixtureId = String(fixture._id);
-
   revalidatePath("/fixtures");
-  revalidatePath(`/fixtures/${fixtureId}`);
-  redirect(`/fixtures/${fixtureId}`);
+  revalidatePath("/matches");
+  redirect(fixture.status === "draft" ? "/fixtures" : matchesHref(fixture.date));
 }
 
 export async function updateFixtureAction(
@@ -55,6 +54,6 @@ export async function updateFixtureAction(
   }
 
   revalidatePath("/fixtures");
-  revalidatePath(`/fixtures/${fixtureId}`);
-  redirect(`/fixtures/${fixtureId}`);
+  revalidatePath("/matches");
+  redirect(fixture.status === "draft" ? "/fixtures" : matchesHref(fixture.date));
 }

@@ -1,9 +1,11 @@
 import { Types } from "mongoose";
 import { renderToReadableStream } from "react-dom/server";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FixtureDetailPage from "@/app/fixtures/[fixtureId]/page";
 import FixtureTeamSheetPage from "@/app/fixtures/[fixtureId]/team-sheet/page";
+import MatchesPage from "@/app/matches/page";
 import { getFixtureById, listFixtures } from "@/lib/db";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
@@ -44,31 +46,31 @@ const publishedFixture = {
 } as const;
 const fixtureId = String(cancelledFixture._id);
 
+async function renderRedirect(page: ReactNode) {
+  const errors: unknown[] = [];
+  const stream = await renderToReadableStream(page, { onError: (error) => { errors.push(error); } });
+  await stream.allReady;
+  expect(errors).toEqual([expect.objectContaining({ digest: "NEXT_REDIRECT;replace;/matches?week=2026-11-04;307;" })]);
+  return new Response(stream).text();
+}
+
 describe("cancelled fixture team sheet", () => {
   beforeEach(() => {
     vi.mocked(getFixtureById).mockResolvedValue(cancelledFixture);
     vi.mocked(listFixtures).mockResolvedValue([cancelledFixture, publishedFixture]);
   });
 
-  it("omits the team sheet link from the cancelled fixture", async () => {
-    const stream = await renderToReadableStream(
-      <FixtureDetailPage
-        params={Promise.resolve({ fixtureId })}
-        searchParams={Promise.resolve({})}
-      />
-    );
-    await stream.allReady;
-    const html = await new Response(stream).text();
-    expect(html).toContain("Cancelled Opponent");
+  it("redirects a cancelled fixture to its London week", async () => {
+    const html = await renderRedirect(<FixtureDetailPage params={Promise.resolve({ fixtureId })} />);
     expect(html).not.toContain(`/fixtures/${fixtureId}/team-sheet`);
   });
 
   it("does not serve a published sibling's sheet at the cancelled fixture URL", async () => {
-    const stream = await renderToReadableStream(
-      <FixtureTeamSheetPage params={Promise.resolve({ fixtureId })} />
+    await renderRedirect(<FixtureTeamSheetPage params={Promise.resolve({ fixtureId })} />);
+    const week = await renderToReadableStream(
+      <MatchesPage params={Promise.resolve({})} searchParams={Promise.resolve({ week: "2026-11-04" })} />
     );
-    await stream.allReady;
-    const html = await new Response(stream).text();
-    expect(html).toContain("No published sheet for this fixture");
+    await week.allReady;
+    expect(await new Response(week).text()).not.toContain("Cancelled Opponent");
   });
 });

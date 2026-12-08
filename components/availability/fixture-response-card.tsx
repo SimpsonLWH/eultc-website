@@ -9,7 +9,6 @@ import FixtureResponseForm from "./fixture-response-form";
 type FixtureResponseCardProps = {
   fixtureId: string;
   fixture: Fixture;
-  eligible: boolean;
   savedResponse: AvailabilityResponse | null;
   locked: boolean;
 };
@@ -18,7 +17,6 @@ type FixtureResponseCardProps = {
 export default function FixtureResponseCard({
   fixtureId,
   fixture,
-  eligible,
   savedResponse,
   locked,
 }: FixtureResponseCardProps) {
@@ -62,7 +60,6 @@ export default function FixtureResponseCard({
       ) : (
         <FixtureResponseForm
           fixtureId={fixtureId}
-          eligible={eligible}
           savedStatus={savedResponse?.status ?? null}
           savedNote={savedResponse?.note ?? ""}
         />

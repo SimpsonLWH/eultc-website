@@ -1,5 +1,6 @@
 import type { CurrentUser } from "@/lib/auth/user-projection";
-import { formatLondonDateInput, londonWallTimeToUtc } from "@/lib/fixtures/datetime";
+import { formatLondonDateInput } from "@/lib/fixtures/datetime";
+import { isWeekDate } from "./url";
 import {
   groupFixturesIntoMatchweeks,
   resolveDisplayMatchweek,
@@ -21,11 +22,7 @@ export function resolveMatchweekDay<T extends MatchweekFixture>(
   requestedWeek: unknown,
   now: Date
 ) {
-  if (requestedWeek !== undefined && (
-    typeof requestedWeek !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek) ||
-    !londonWallTimeToUtc(requestedWeek, "12:00")
-  )) {
+  if (requestedWeek !== undefined && !isWeekDate(requestedWeek)) {
     return null;
   }
 
