@@ -73,6 +73,26 @@ it("shows captains a group per squad on the same London date and keeps create an
   expect(html).toContain(`href="/fixtures/${fixture._id}/edit"`);
 });
 
+it.each([
+  { millisecondsBeforeDeadline: 1, status: "Open" },
+  { millisecondsBeforeDeadline: 0, status: "Closed" },
+])("shows signup as $status with $millisecondsBeforeDeadline ms left", async ({
+  millisecondsBeforeDeadline,
+  status,
+}) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(fixture.availabilityDeadline.getTime() - millisecondsBeforeDeadline);
+    vi.mocked(listFixtures).mockResolvedValueOnce([fixture]).mockResolvedValueOnce([]);
+
+    const html = await renderFixtures(member);
+
+    expect(html).toContain(`>${status}</span>`);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("does not link a squad group containing only drafts or cancellations", async () => {
   vi.mocked(listFixtures).mockResolvedValueOnce([
     mens,
