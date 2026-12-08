@@ -84,6 +84,21 @@ describe("signup deadline", () => {
     expect(html).not.toContain("Signup closes");
   });
 
+  it("shows the open signup deadline once and puts one-tap answers before the collapsed note", async () => {
+    const [fixture] = await listFixtures();
+    const availabilityDeadline = new Date(Date.now() + 30 * 60 * 1000);
+    vi.mocked(listFixtures).mockResolvedValue([{ ...fixture, availabilityDeadline }]);
+    const stream = await renderToReadableStream(
+      <MatchesPage params={Promise.resolve({})} searchParams={Promise.resolve({})} />
+    );
+    await stream.allReady;
+    const html = (await new Response(stream).text()).replaceAll("<!-- -->", "");
+
+    expect(html.match(/Signup closes/g)).toHaveLength(1);
+    expect(html).toContain(`Signup closes <time dateTime="${availabilityDeadline.toISOString()}">`);
+    expect(html).toMatch(/value="available"[^]*value="unavailable"[^]*<details><summary[^>]*>Add a note \(optional\)/);
+  });
+
   it.each(["cancelled", "closed"] as const)("keeps a saved note visible for an excluded %s fixture", async (status) => {
     const [fixture] = await listFixtures();
     vi.mocked(listFixtures).mockResolvedValue([{ ...fixture, status, teamNumber: 5 }]);

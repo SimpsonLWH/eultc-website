@@ -24,11 +24,16 @@ export default function FixtureResponseCard({
     <Card>
       <div className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-start gap-3">
         <div className="min-w-0">
-          <time className="block text-xs font-semibold tabular-nums text-muted" dateTime={fixture.date.toISOString()}>
+          <time className="block text-xs font-semibold text-muted" dateTime={fixture.date.toISOString()}>
             {formatLondonDateTime(fixture.date)}
           </time>
           <h2 className="mt-1 text-lg font-semibold break-words text-club-950">{formatFixtureTitle(fixture)}</h2>
           <p className="mt-1 text-sm break-words text-muted">{fixture.venue}</p>
+          {!locked ? (
+            <p className="mt-1 text-xs text-muted">
+              Signup closes <time dateTime={fixture.availabilityDeadline.toISOString()}>{formatLondonDateTime(fixture.availabilityDeadline)}</time>
+            </p>
+          ) : null}
         </div>
         <Badge className="justify-center" variant={fixture.homeOrAway === "home" ? "club" : "neutral"}>
           {fixture.homeOrAway === "home" ? "Home" : "Away"}
@@ -53,10 +58,7 @@ export default function FixtureResponseCard({
           )}
         </div>
       ) : (
-        <div className="mt-3 space-y-3 border-t border-line pt-3">
-          <p className="text-xs text-muted">
-            Signup closes <time dateTime={fixture.availabilityDeadline.toISOString()}>{formatLondonDateTime(fixture.availabilityDeadline)}</time>
-          </p>
+        <div className="mt-3 border-t border-line pt-3">
           <FixtureResponseForm
             fixtureId={fixtureId}
             savedStatus={savedResponse?.status ?? null}
