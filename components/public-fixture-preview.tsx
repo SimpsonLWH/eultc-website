@@ -16,6 +16,13 @@ export function PublicFixturePreview({
   matchweek: PublicMatchweek | undefined;
   showFullSchedule: boolean;
 }) {
+  const now = new Date();
+  const fixtures = matchweek?.fixtures ?? [];
+  const preview = [
+    ...fixtures.filter(({ date }) => date >= now),
+    ...fixtures.filter(({ date }) => date < now),
+  ].slice(0, PUBLIC_FIXTURE_PREVIEW_SIZE);
+
   return (
     <section
       className={styles.heroWeek}
@@ -29,7 +36,7 @@ export function PublicFixturePreview({
           <time className={styles.fixtureDate} dateTime={matchweek.week}>
             {formatLondonDate(matchweek.fixtures[0].date)}
           </time>
-          <FixtureList fixtures={matchweek.fixtures.slice(0, PUBLIC_FIXTURE_PREVIEW_SIZE)} />
+          <FixtureList fixtures={preview} />
           {showFullSchedule ? (
             <a className={styles.inlineLink} href="#this-week">
               View all {matchweek.fixtures.length} fixtures <span aria-hidden="true">↓</span>

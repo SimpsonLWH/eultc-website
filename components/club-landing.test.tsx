@@ -75,6 +75,25 @@ describe("public next matchweek", () => {
     expect(html).not.toContain("View all 1");
   });
 
+  it("puts the remaining kickoff first without reordering the full schedule", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T15:30:00Z"));
+    try {
+      loadPublicNextMatchweek.mockResolvedValue(summarizeNextMatchweek([
+        fixture,
+        { ...fixture, date: new Date("2026-12-09T15:00:00Z"), opponent: "Second kickoff" },
+        { ...fixture, date: new Date("2026-12-09T16:00:00Z"), opponent: "Remaining kickoff" },
+      ], new Date()));
+
+      const [preview, schedule] = (await renderHome()).split('id="this-week"');
+      expect(preview).toMatch(/Remaining kickoff[^]*Heriot-Watt M1/);
+      expect(preview).not.toContain("Second kickoff");
+      expect(schedule).toMatch(/Heriot-Watt M1[^]*Second kickoff[^]*Remaining kickoff/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("distinguishes no fixtures from a database failure without losing the club page", async () => {
     loadPublicNextMatchweek.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("Private database error"));
     const empty = await renderHome();
