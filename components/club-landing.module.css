@@ -201,7 +201,10 @@
 
 .heroStage {
   position: relative;
+  display: grid;
+  align-items: end;
   min-height: min(45rem, calc(100svh - 10rem));
+  padding-top: clamp(16rem, 23vw, 22rem);
 }
 
 .heroPrimary {
@@ -244,53 +247,102 @@
 }
 
 .heroWeek {
-  position: absolute;
-  bottom: 0;
-  left: 0;
+  position: relative;
   z-index: 3;
-  width: min(58%, 31rem);
-  padding: clamp(1.25rem, 2.2vw, 2rem);
+  width: min(100%, 27rem);
+  padding: 1.25rem 1.5rem;
+  border-radius: 0.875rem;
   background: var(--color-cream);
   color: var(--color-club-950);
 }
 
 .heroWeekTitle {
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 1.5rem;
+  line-height: 1.2;
 }
 
-.heroWeek ul {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+.fixtureKicker {
+  color: var(--color-club-700);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.fixtureDate,
+.fixtureMessage {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--color-club-800);
+  font-size: 0.9375rem;
+}
+
+.fixtureList {
+  margin-top: 0.75rem;
   list-style: none;
 }
 
-.heroWeek li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  color: var(--color-club-700);
-  font-size: 1.125rem;
-  line-height: 1.35;
+.fixtureList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.25rem;
+  align-items: start;
+  gap: 0.75rem;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--color-club-200);
 }
 
-.heroWeek li span:first-child {
-  color: var(--color-club-950);
-  font-weight: 600;
+.fixtureDetails {
+  overflow-wrap: anywhere;
 }
 
-.heroWeek a {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  margin-top: 1.1rem;
+.fixtureDetails h3 {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  text-wrap: wrap;
+}
+
+.fixtureDetails p {
   color: var(--color-club-800);
-  font-size: 1.125rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.fixtureLocation {
+  border-radius: 999px;
+  padding: 0.125rem 0.25rem;
+  background: var(--color-club-50);
+  color: var(--color-club-950);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.fixtureLocation[data-home="true"] {
+  background: var(--color-club-100);
+}
+
+.heroWeek,
+.fixtureSchedule {
+  scroll-margin-top: 6rem;
+}
+
+.fixtureSchedule {
+  padding-block: clamp(2.75rem, 5vw, 5rem);
+  border-bottom: 1px solid var(--color-club-200);
+  background: var(--color-cream);
+}
+
+.fixtureSchedule > div {
+  max-width: 42rem;
+}
+
+.fixtureScheduleTitle {
+  font-size: clamp(1.8rem, 4vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.fixtureSchedule .fixtureList li {
+  padding-block: 0.875rem;
 }
 
 .clubSection {
@@ -1265,8 +1317,9 @@
   }
 
   .heroStage {
-    min-height: 30rem;
+    min-height: 0;
     margin-top: 1rem;
+    padding-top: clamp(13rem, 61vw, 23rem);
   }
 
   .heroPrimary {
@@ -1280,13 +1333,7 @@
   }
 
   .heroWeek {
-    width: 76%;
-  }
-
-  .heroWeek li {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.1rem;
+    padding: 1rem 1.125rem;
   }
 
   .clubFacts {
@@ -1374,14 +1421,6 @@
 @media (max-width: 420px) {
   .heroTitle {
     font-size: clamp(3.35rem, 13.6vw, 3.75rem);
-  }
-
-  .heroStage {
-    min-height: 27rem;
-  }
-
-  .heroWeek {
-    width: 82%;
   }
 
   .heroPrimary figcaption {
