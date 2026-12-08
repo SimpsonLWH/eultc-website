@@ -7,39 +7,40 @@ import {
   CalendarCheckIcon,
   ClipboardListIcon,
   TrophyIcon,
-  UsersIcon,
 } from "@/components/ui/icons";
 
 // Keep destinations, icons and labels together so both layouts stay in step.
 const navigationItems = [
-  { href: "/availability", label: "Availability", icon: CalendarCheckIcon },
-  { href: "/selection", label: "Selection", icon: ClipboardListIcon },
-  { href: "/team-sheet", label: "Team sheet", icon: UsersIcon },
+  { href: "/matches", label: "Matches", icon: CalendarCheckIcon },
+  { href: "/selection", label: "Selection", icon: ClipboardListIcon, adminOnly: true },
   { href: "/fixtures", label: "Fixtures", icon: TrophyIcon },
 ];
 
+type NavProps = { isAdmin: boolean };
+type TabLinksProps = NavProps & { activePath: string | null };
+
 // Desktop: inline tabs inside the floating header bar.
-export function DesktopNav() {
+export function DesktopNav({ isAdmin }: NavProps) {
   return (
     <nav aria-label="Clubhouse" className="hidden lg:block">
       {/* The pathname is only known at request time on dynamic routes, so the
           hook read lives in a leaf behind Suspense and the shell keeps the links. */}
-      <Suspense fallback={<DesktopTabLinks activePath={null} />}>
-        <ActiveDesktopTabLinks />
+      <Suspense fallback={<DesktopTabLinks activePath={null} isAdmin={isAdmin} />}>
+        <ActiveDesktopTabLinks isAdmin={isAdmin} />
       </Suspense>
     </nav>
   );
 }
 
-function ActiveDesktopTabLinks() {
+function ActiveDesktopTabLinks({ isAdmin }: NavProps) {
   const pathname = usePathname();
-  return <DesktopTabLinks activePath={pathname} />;
+  return <DesktopTabLinks activePath={pathname} isAdmin={isAdmin} />;
 }
 
-function DesktopTabLinks({ activePath }: { activePath: string | null }) {
+function DesktopTabLinks({ activePath, isAdmin }: TabLinksProps) {
   return (
     <div className="flex items-center gap-1">
-      {navigationItems.map((item) => {
+      {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => {
         const isActive = activePath === item.href;
 
         return (
@@ -62,7 +63,7 @@ function DesktopTabLinks({ activePath }: { activePath: string | null }) {
 }
 
 // Mobile and tablet: fixed bottom tab bar with icons and labels.
-export function MobileTabBar() {
+export function MobileTabBar({ isAdmin }: NavProps) {
   return (
     <>
       {/* Reserve the bar's height in the page flow so nothing hides behind it. */}
@@ -74,9 +75,9 @@ export function MobileTabBar() {
         aria-label="Clubhouse"
         className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
       >
-        <div className="material-nav squircle mx-auto grid w-full max-w-md grid-cols-4 gap-0.5 rounded-float p-1">
-          <Suspense fallback={<MobileTabLinks activePath={null} />}>
-            <ActiveMobileTabLinks />
+        <div className={`material-nav squircle mx-auto grid w-full max-w-md gap-0.5 rounded-float p-1 ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
+          <Suspense fallback={<MobileTabLinks activePath={null} isAdmin={isAdmin} />}>
+            <ActiveMobileTabLinks isAdmin={isAdmin} />
           </Suspense>
         </div>
       </nav>
@@ -84,15 +85,15 @@ export function MobileTabBar() {
   );
 }
 
-function ActiveMobileTabLinks() {
+function ActiveMobileTabLinks({ isAdmin }: NavProps) {
   const pathname = usePathname();
-  return <MobileTabLinks activePath={pathname} />;
+  return <MobileTabLinks activePath={pathname} isAdmin={isAdmin} />;
 }
 
-function MobileTabLinks({ activePath }: { activePath: string | null }) {
+function MobileTabLinks({ activePath, isAdmin }: TabLinksProps) {
   return (
     <>
-      {navigationItems.map((item) => {
+      {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => {
         const isActive = activePath === item.href;
         const Icon = item.icon;
 

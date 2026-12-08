@@ -6,6 +6,7 @@ import { loadDisplayMatchweek } from "./load";
 
 vi.mock("@/lib/db", () => ({
   listFixtures: vi.fn(),
+  listPlayerResponses: async () => [],
   listRankings: vi.fn(),
   listResponsesForFixtures: vi.fn(),
 }));
@@ -42,7 +43,7 @@ const lateResponse = {
   createdAt: early,
   updatedAt: early,
 } as const;
-const captain = { role: "admin", squad: null } as const;
+const captain = { role: "admin", squad: null, playerId: null } as const;
 const malePlayerId = new Types.ObjectId();
 
 describe("loadDisplayMatchweek", () => {
@@ -67,10 +68,10 @@ describe("loadDisplayMatchweek", () => {
   afterEach(() => vi.useRealTimers());
 
   it("prefers the group with responses on the same London date even across UTC midnight", async () => {
-    const display = await loadDisplayMatchweek(captain);
+    const { display } = await loadDisplayMatchweek(captain);
 
-    expect(display?.[0].matchweek.key).toBe("2026-10-25|female");
-    expect(display?.[1].matchweek.key).toBe("2026-10-25|male");
+    expect(display?.sheets[0].matchweek.key).toBe("2026-10-25|female");
+    expect(display?.sheets[1].matchweek.key).toBe("2026-10-25|male");
   });
 
   it("does not label a matchweek as played before its last kickoff", async () => {
@@ -80,7 +81,7 @@ describe("loadDisplayMatchweek", () => {
       { ...lateFixture, gender: "male", teamNumber: 2 },
     ]);
 
-    expect((await loadDisplayMatchweek(captain))?.[0].lastPlayed).toBe(false);
+    expect((await loadDisplayMatchweek(captain)).display?.sheets[0].lastPlayed).toBe(false);
   });
 
   it.each([
@@ -109,7 +110,7 @@ describe("loadDisplayMatchweek", () => {
       eveningFixture,
     ]);
 
-    expect((await loadDisplayMatchweek(captain))?.[0].matchweek.key).toBe("2026-10-25|female");
+    expect((await loadDisplayMatchweek(captain)).display?.sheets[0].matchweek.key).toBe("2026-10-25|female");
   });
 
   it("returns only the viewer's group and ignores historical cross-squad responses", async () => {
@@ -117,10 +118,13 @@ describe("loadDisplayMatchweek", () => {
       { ...lateResponse, fixtureId: fixture._id },
     ]);
 
-    const sheets = await loadDisplayMatchweek({ role: "player", squad: "male" });
+    const { display: week } = await loadDisplayMatchweek({ role: "player", squad: "male", playerId: String(malePlayerId) });
 
-    expect(sheets?.map((sheet) => sheet.matchweek.gender)).toEqual(["male"]);
-    expect(sheets?.[0].selection.respondedPlayerCount).toBe(0);
+    expect(week?.availability?.entries.map(({ fixture }) => fixture.gender)).toEqual(["male"]);
+    expect(week?.availability?.entries[0].response).toBeNull();
+    expect(week?.sheets).toEqual([]);
     expect(listResponsesForFixtures).toHaveBeenLastCalledWith([String(fixture._id)]);
+    const { display: adminWeek } = await loadDisplayMatchweek(captain);
+    expect(adminWeek?.sheets.find(({ matchweek }) => matchweek.gender === "male")?.selection.respondedPlayerCount).toBe(0);
   });
 });

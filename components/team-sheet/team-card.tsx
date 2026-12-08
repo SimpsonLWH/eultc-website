@@ -1,7 +1,7 @@
 import Badge from "@/components/ui/badge";
 import Card from "@/components/ui/card";
 import { formatLondonTime } from "@/lib/fixtures/datetime";
-import { formatTeamLabel } from "@/lib/fixtures/team-label";
+import { formatFixtureTitle } from "@/lib/fixtures/team-label";
 import type { SelectionTeam } from "@/lib/selection/build-selection";
 import type { FixtureWithId } from "@/lib/selection/matchweek";
 import type { PlayerDirectory } from "./matchweek-sheet";
@@ -22,24 +22,22 @@ export default function TeamCard({
   currentPlayerId,
   isFocus = false,
 }: TeamCardProps) {
+  const title = formatFixtureTitle(fixture);
   return (
     <Card
-      aria-label={`${formatTeamLabel(fixture.gender, fixture.teamNumber)} team sheet`}
+      aria-label={`${title} team sheet`}
       className={isFocus ? "ring-2 ring-club-600" : ""}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-start gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase text-club-700">
-            {formatTeamLabel(fixture.gender, fixture.teamNumber)}
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-club-950">
-            {fixture.opponent}
+          <h2 className="text-lg font-semibold break-words text-club-950">
+            {title}
           </h2>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm break-words text-muted">
             {fixture.venue} · Kick-off {formatLondonTime(fixture.date)}
           </p>
         </div>
-        <Badge variant={fixture.homeOrAway === "home" ? "club" : "neutral"}>
+        <Badge className="justify-center" variant={fixture.homeOrAway === "home" ? "club" : "neutral"}>
           {fixture.homeOrAway === "home" ? "Home" : "Away"}
         </Badge>
       </div>

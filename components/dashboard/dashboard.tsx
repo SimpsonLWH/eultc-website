@@ -20,6 +20,7 @@ import {
   formatLondonTime,
 } from "@/lib/fixtures/datetime";
 import { formatTeamCode } from "@/lib/fixtures/team-label";
+import { matchesHref } from "@/lib/matchweeks/url";
 import DeadlineCountdown from "./deadline-countdown";
 
 type DashboardProps = {
@@ -132,7 +133,7 @@ export default async function Dashboard({ user }: DashboardProps) {
               </div>
               <Link
                 className="inline-flex min-h-10 items-center justify-center rounded-control squircle bg-club-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-club-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
-                href="/availability"
+                href={matchesHref(nextFixture.date)}
               >
                 {isSignupOpen(nextFixture)
                   ? "Set availability"
@@ -172,7 +173,7 @@ export default async function Dashboard({ user }: DashboardProps) {
             {rank ? (
               <Link
                 className="mt-4 inline-block text-sm font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600"
-                href="/availability"
+                href={matchesHref(nextFixture?.date)}
               >
                 {myAnswer ? "Change your answer" : "Answer availability"}
               </Link>

@@ -2,19 +2,19 @@ import { Types } from "mongoose";
 import { renderToReadableStream } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import AvailabilityPage from "@/app/availability/page";
+import MatchesPage from "@/app/matches/page";
 import SelectionPage from "@/app/selection/page";
-import { listFixtures } from "@/lib/db";
+import { listFixtures, listPlayerResponses, listRankings, listResponsesForFixtures } from "@/lib/db";
 
 const fixtureId = new Types.ObjectId();
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/auth", () => {
-  const user = { role: "admin", playerId: "player-1" };
+  const user = { role: "player", playerId: "player-1", squad: "male" };
+  const admin = { role: "admin", playerId: null, squad: null };
   return {
-    getCurrentUser: async () => user,
-    requireAdmin: async () => user,
-    requireUser: async () => user,
+    getCurrentUser: vi.fn().mockResolvedValue(user),
+    requireAdmin: async () => admin,
   };
 });
 vi.mock("@/app/availability/actions", () => ({
@@ -22,14 +22,16 @@ vi.mock("@/app/availability/actions", () => ({
 }));
 vi.mock("@/lib/db", () => ({
   listFixtures: vi.fn(),
-  getActivePlayerById: async () => ({ rankingPosition: 1, squad: "male" }),
-  listPlayerResponses: async () => [],
-  listRankings: async () => [],
-  listResponsesForFixtures: async () => [],
+  listPlayerResponses: vi.fn(),
+  listRankings: vi.fn(),
+  listResponsesForFixtures: vi.fn(),
 }));
 
 describe("signup deadline", () => {
   beforeEach(() => {
+    vi.mocked(listPlayerResponses).mockResolvedValue([]);
+    vi.mocked(listRankings).mockResolvedValue([{ id: "player-1", name: "Player One", email: "player@example.test", rankingPosition: 5, isActive: true, isAdmin: false, squad: "male" }]);
+    vi.mocked(listResponsesForFixtures).mockResolvedValue([]);
     const hour = 60 * 60 * 1000;
     const now = Date.now();
     vi.mocked(listFixtures).mockResolvedValue([
@@ -51,6 +53,8 @@ describe("signup deadline", () => {
   });
 
   it("keeps a fixture in the captain’s tracker after the deadline", async () => {
+    const { getCurrentUser } = await import("@/lib/auth");
+    vi.mocked(getCurrentUser).mockResolvedValueOnce({ id: "captain", role: "admin", playerId: null, squad: null, name: "Captain", email: "captain@example.test" });
     const stream = await renderToReadableStream(<SelectionPage />);
     await stream.allReady;
     const html = await new Response(stream).text();
@@ -58,10 +62,39 @@ describe("signup deadline", () => {
   });
 
   it("tells the player that an expired signup is closed", async () => {
-    const stream = await renderToReadableStream(<AvailabilityPage />);
+    const stream = await renderToReadableStream(
+      <MatchesPage params={Promise.resolve({})} searchParams={Promise.resolve({})} />
+    );
     await stream.allReady;
     const html = await new Response(stream).text();
-    expect(html).toContain("Signup has closed.");
+    expect(html).toContain("Signup has closed");
+    expect(html).toContain("M1 vs Preview Opponent");
     expect(html).not.toContain("opening time has not been set");
+    expect(html).not.toContain('name="status"');
+  });
+
+  it.each(["cancelled", "closed"] as const)("keeps a saved note visible for an excluded %s fixture", async (status) => {
+    const [fixture] = await listFixtures();
+    vi.mocked(listFixtures).mockResolvedValue([{ ...fixture, status, teamNumber: 5 }]);
+    vi.mocked(listPlayerResponses).mockResolvedValue([{
+      _id: new Types.ObjectId(),
+      __v: 0,
+      playerId: new Types.ObjectId(),
+      fixtureId,
+      status: "unavailable",
+      note: "My saved response note",
+      createdAt: fixture.createdAt,
+      updatedAt: fixture.updatedAt,
+    }]);
+
+    const stream = await renderToReadableStream(
+      <MatchesPage params={Promise.resolve({})} searchParams={Promise.resolve({})} />
+    );
+    await stream.allReady;
+    const html = await new Response(stream).text();
+    expect(html).toContain("Your locked responses");
+    expect(html).toContain("My saved response note");
+    expect(html).toContain("Signup locked");
+    expect(html).not.toContain('name="status"');
   });
 });

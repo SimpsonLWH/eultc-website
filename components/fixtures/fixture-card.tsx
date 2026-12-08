@@ -8,6 +8,8 @@ import {
 } from "@/lib/fixtures/datetime";
 import { formatTeamCode } from "@/lib/fixtures/team-label";
 
+import { matchesHref } from "@/lib/matchweeks/url";
+
 import FixtureStatusBadge from "./fixture-status-badge";
 
 export type FixtureCardData = {
@@ -42,15 +44,19 @@ export default function FixtureCard({
 
       <div className="min-w-0">
         <h4 className="text-base font-semibold text-club-950 lg:truncate">
-          <Link
-            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-club-600"
-            href={`/fixtures/${fixture.id}`}
-          >
-            <span className="text-club-700">
-              {formatTeamCode(fixture.gender, fixture.teamNumber)}
-            </span>{" "}
-            vs {fixture.opponent}
-          </Link>
+          {fixture.status !== "draft" && fixture.status !== "cancelled" ? (
+            <Link
+              className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-club-600"
+              href={matchesHref(fixture.date)}
+            >
+              <span className="text-club-700">
+                {formatTeamCode(fixture.gender, fixture.teamNumber)}
+              </span>{" "}
+              vs {fixture.opponent}
+            </Link>
+          ) : (
+            <>{formatTeamCode(fixture.gender, fixture.teamNumber)} vs {fixture.opponent}</>
+          )}
         </h4>
         <p className="mt-0.5 text-sm text-muted lg:flex lg:gap-1">
           <span className="block truncate">{fixture.venue}</span>

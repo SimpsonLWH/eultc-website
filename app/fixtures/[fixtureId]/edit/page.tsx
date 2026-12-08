@@ -48,9 +48,9 @@ export default async function EditFixturePage({
       <div>
         <Link
           className="text-sm font-semibold text-club-700 underline-offset-4 hover:underline"
-          href={`/fixtures/${fixtureId}`}
+          href="/fixtures"
         >
-          ← Back to fixture
+          ← Back to fixtures
         </Link>
         <h1 className="mt-4 text-2xl font-semibold text-club-950 sm:text-3xl">
           Edit fixture
@@ -64,7 +64,7 @@ export default async function EditFixturePage({
       <Card>
         <FixtureForm
           action={action}
-          cancelHref={`/fixtures/${fixtureId}`}
+          cancelHref="/fixtures"
           defaultValues={defaultValues}
           submitLabel="Save changes"
         />
