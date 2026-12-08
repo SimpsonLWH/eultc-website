@@ -51,6 +51,8 @@ it("labels an older matchweek as past without calling it the last played", async
     expect(html).toContain(">Past matchweek</span>");
     expect(html).not.toContain(">Last played</span>");
     expect(html).toContain('href="/matches?week=2026-11-11"');
+    expect(html).toContain('<time dateTime="2026-11-04">');
+    expect(html).toMatch(/aria-label="Current matchweek"[^>]*href="\/matches"/);
   } finally {
     vi.useRealTimers();
   }

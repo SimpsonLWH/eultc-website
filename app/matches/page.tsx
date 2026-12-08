@@ -8,7 +8,7 @@ import FixtureResponseCard from "@/components/availability/fixture-response-card
 import MatchweekSheet from "@/components/team-sheet/matchweek-sheet";
 import Card from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
-import { formatLondonDate } from "@/lib/fixtures/datetime";
+import { formatLondonDate, formatLondonDateInput } from "@/lib/fixtures/datetime";
 import { matchesHref } from "@/lib/matchweeks/url";
 import { loadDisplayMatchweek } from "@/lib/team-sheet/load";
 
@@ -16,11 +16,12 @@ export const metadata: Metadata = { title: "Matches" };
 export const instant = false;
 
 const linkClass = "inline-flex min-h-10 items-center font-semibold text-club-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-club-600";
+const weekLinkClass = "inline-flex min-h-11 items-center gap-1 rounded-control px-2.5 text-sm font-semibold text-club-700 hover:bg-club-50 focus-visible:outline-2 focus-visible:outline-club-600";
 
 export default function MatchesPage({ searchParams }: PageProps<"/matches">) {
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-club-950 sm:text-3xl">Matches</h1>
+    <div className="space-y-4">
+      <h1 className="text-2xl font-semibold tracking-tight text-club-950">Matches</h1>
       <Suspense fallback={<div aria-busy="true" className="min-h-64 rounded-surface squircle bg-surface" />}>
         <MatchweekContent searchParams={searchParams} />
       </Suspense>
@@ -69,12 +70,17 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
   ));
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-club-950">{formatLondonDate(date)}</h2>
-        <nav aria-label="Matchweeks" className="flex flex-wrap gap-x-4 text-sm">
-          {previousWeek ? <Link className={linkClass} href={matchesHref(previousWeek)}>← Previous week</Link> : null}
-          {nextWeek ? <Link className={linkClass} href={matchesHref(nextWeek)}>Next week →</Link> : null}
-        </nav>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line pb-2">
+        <h2 className="text-2xl font-semibold tracking-tight text-club-950">
+          <time dateTime={formatLondonDateInput(date)}>{formatLondonDate(date)}</time>
+        </h2>
+        {previousWeek || nextWeek || week !== undefined ? (
+          <nav aria-label="Matchweeks" className="flex flex-wrap items-center gap-0.5">
+            {previousWeek ? <Link aria-label="Previous week" className={weekLinkClass} href={matchesHref(previousWeek)}><span aria-hidden="true">←</span> Previous</Link> : null}
+            {week !== undefined ? <Link aria-label="Current matchweek" className={weekLinkClass} href="/matches">Current</Link> : null}
+            {nextWeek ? <Link aria-label="Next week" className={weekLinkClass} href={matchesHref(nextWeek)}>Next <span aria-hidden="true">→</span></Link> : null}
+          </nav>
+        ) : null}
       </div>
 
       {availability?.state === "ineligible" ? (
@@ -82,11 +88,14 @@ async function MatchweekContent({ searchParams }: Pick<PageProps<"/matches">, "s
       ) : null}
       {availability?.state === "pending" || availability?.state === "closed" ? (
         <section aria-label="Availability" className="space-y-4">
-          <p className="font-semibold text-club-950">
-            {availability.state === "closed"
-              ? "Signup has closed for a fixture you haven’t answered. The team sheet is locked."
-              : "Answer every eligible fixture to see the team sheet."}
-          </p>
+          <div className="space-y-1">
+            <h3 className="text-lg font-semibold tracking-tight text-club-950">Your availability</h3>
+            <p className="text-sm text-muted">
+              {availability.state === "closed"
+                ? "Signup has closed for a fixture you haven’t answered. The team sheet is locked."
+                : "Answer every eligible fixture to see the team sheet."}
+            </p>
+          </div>
           <div className="grid items-start gap-4 lg:grid-cols-2">{cards}</div>
         </section>
       ) : null}
